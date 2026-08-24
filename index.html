@@ -24,269 +24,300 @@
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
 
-  <!-- Entête & Navigation -->
-  <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap justify-between items-center gap-4">
-      <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('dashboard')">
-        <div class="w-10 h-10 rounded-lg bg-amber-500 flex items-center justify-center text-slate-900 shadow">
-          <i class="fa-solid fa-trowel-bricks text-xl"></i>
+  <!-- ÉCRAN DE CONNEXION / AUTHENTIFICATION (Visible si déconnecté) -->
+  <div id="auth-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 bg-amber-500 text-slate-900 rounded-xl flex items-center justify-center mx-auto text-2xl shadow-lg">
+          <i class="fa-solid fa-trowel-bricks"></i>
+        </div>
+        <h2 class="text-2xl font-black text-slate-900">BâtiManager Pro</h2>
+        <p class="text-xs text-slate-500">Connectez-vous pour synchroniser vos chantiers et devis en temps réel</p>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Adresse Email</label>
+          <input type="email" id="auth-email" required placeholder="nom@entreprise.com" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500 focus:outline-none">
         </div>
         <div>
-          <h1 class="text-lg font-bold tracking-wide leading-tight">BâtiManager Pro</h1>
-          <p class="text-xs text-slate-400">Chantiers, Devis & Visites</p>
+          <label class="text-xs font-bold text-slate-600 uppercase">Mot de passe</label>
+          <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500 focus:outline-none">
         </div>
-      </div>
+        <div id="auth-error" class="hidden text-xs text-rose-600 bg-rose-50 p-2.5 rounded-lg border border-rose-200"></div>
 
-      <!-- Onglets -->
-      <nav class="flex flex-wrap gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700">
-        <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition bg-amber-500 text-slate-900 font-semibold shadow">
-          <i class="fa-solid fa-chart-pie mr-1.5"></i>Tableau de bord
-        </button>
-        <button onclick="switchTab('agenda')" id="btn-tab-agenda" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
-          <i class="fa-solid fa-calendar-days mr-1.5 text-amber-400"></i>Agenda Visites
-        </button>
-        <button onclick="switchTab('chantiers')" id="btn-tab-chantiers" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
-          <i class="fa-solid fa-helmet-safety mr-1.5"></i>Chantiers
-        </button>
-        <button onclick="switchTab('clients')" id="btn-tab-clients" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
-          <i class="fa-solid fa-users mr-1.5"></i>Clients
-        </button>
-        <button onclick="switchTab('devis')" id="btn-tab-devis" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
-          <i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Devis
-        </button>
-      </nav>
-
-      <!-- Sauvegarde / Restauration -->
-      <div class="flex items-center gap-2">
-        <button onclick="exportData()" title="Sauvegarder les données en fichier JSON" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700">
-          <i class="fa-solid fa-download mr-1"></i>Sauvegarde
-        </button>
-        <label title="Importer un fichier JSON" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700 cursor-pointer">
-          <i class="fa-solid fa-upload mr-1"></i>Restaurer
-          <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
-        </label>
-      </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" id="btn-login" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition shadow">Se connecter</button>
+          <button type="button" onclick="handleSignUp()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-lg text-sm transition">S'inscrire</button>
+        </div>
+      </form>
     </div>
-  </header>
+  </div>
 
-  <!-- Contenu Principal -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full no-print">
-
-    <!-- 1. DASHBOARD -->
-    <section id="tab-dashboard" class="tab-content active space-y-6">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">RDV Visites à venir</p>
-            <p class="text-2xl font-black text-amber-600 mt-1" id="stat-rdv-count">0</p>
+  <!-- APPLICATION PRINCIPALE (Visible une fois connecté) -->
+  <div id="main-app" class="hidden flex-col min-h-screen">
+    
+    <!-- Entête & Navigation -->
+    <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('dashboard')">
+          <div class="w-10 h-10 rounded-lg bg-amber-500 flex items-center justify-center text-slate-900 shadow">
+            <i class="fa-solid fa-trowel-bricks text-xl"></i>
           </div>
-          <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center text-xl">
-            <i class="fa-solid fa-calendar-check"></i>
+          <div>
+            <h1 class="text-lg font-bold tracking-wide leading-tight">BâtiManager Pro</h1>
+            <p class="text-xs text-slate-400" id="user-display">Chantiers, Devis & Visites</p>
           </div>
         </div>
 
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Chantiers Actifs</p>
-            <p class="text-2xl font-black text-slate-800 mt-1" id="stat-chantiers-actifs">0</p>
-          </div>
-          <div class="w-12 h-12 bg-blue-100 text-blue-700 rounded-lg flex items-center justify-center text-xl">
-            <i class="fa-solid fa-hammer"></i>
-          </div>
-        </div>
+        <!-- Onglets -->
+        <nav class="flex flex-wrap gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700">
+          <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition bg-amber-500 text-slate-900 font-semibold shadow">
+            <i class="fa-solid fa-chart-pie mr-1.5"></i>Tableau de bord
+          </button>
+          <button onclick="switchTab('agenda')" id="btn-tab-agenda" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
+            <i class="fa-solid fa-calendar-days mr-1.5 text-amber-400"></i>Agenda Visites
+          </button>
+          <button onclick="switchTab('chantiers')" id="btn-tab-chantiers" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
+            <i class="fa-solid fa-helmet-safety mr-1.5"></i>Chantiers
+          </button>
+          <button onclick="switchTab('clients')" id="btn-tab-clients" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
+            <i class="fa-solid fa-users mr-1.5"></i>Clients
+          </button>
+          <button onclick="switchTab('devis')" id="btn-tab-devis" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
+            <i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Devis
+          </button>
+        </nav>
 
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Clients</p>
-            <p class="text-2xl font-black text-slate-800 mt-1" id="stat-clients">0</p>
-          </div>
-          <div class="w-12 h-12 bg-slate-100 text-slate-700 rounded-lg flex items-center justify-center text-xl">
-            <i class="fa-solid fa-users"></i>
-          </div>
-        </div>
-
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Devis Signés (TTC)</p>
-            <p class="text-2xl font-black text-emerald-600 mt-1" id="stat-ca">0.00 €</p>
-          </div>
-          <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center text-xl">
-            <i class="fa-solid fa-euro-sign"></i>
-          </div>
+        <!-- Sauvegarde / Déconnexion -->
+        <div class="flex items-center gap-2">
+          <button onclick="exportData()" title="Sauvegarder les données en fichier JSON" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700">
+            <i class="fa-solid fa-download mr-1"></i>Sauvegarde
+          </button>
+          <label title="Importer un fichier JSON" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700 cursor-pointer">
+            <i class="fa-solid fa-upload mr-1"></i>Restaurer
+            <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
+          </label>
+          <button onclick="handleSignOut()" title="Se déconnecter" class="text-xs bg-rose-900/40 hover:bg-rose-900/60 text-rose-300 px-3 py-1.5 rounded-lg border border-rose-800/50">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
         </div>
       </div>
+    </header>
 
-      <!-- Prochaines Premières Visites & Chantiers Récents -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Widget RDV -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-          <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-amber-50/50">
-            <h2 class="font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-car-side text-amber-600"></i> Prochaines Visites Techniques
-            </h2>
-            <button onclick="openRdvModal()" class="text-xs bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-2.5 py-1 rounded-md">
-              + Nouveau RDV
-            </button>
+    <!-- Contenu Principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full no-print">
+
+      <!-- 1. DASHBOARD -->
+      <section id="tab-dashboard" class="tab-content active space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">RDV Visites à venir</p>
+              <p class="text-2xl font-black text-amber-600 mt-1" id="stat-rdv-count">0</p>
+            </div>
+            <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center text-xl">
+              <i class="fa-solid fa-calendar-check"></i>
+            </div>
           </div>
-          <div class="p-4 flex-1 space-y-3" id="dashboard-rdv-list"></div>
+
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Chantiers Actifs</p>
+              <p class="text-2xl font-black text-slate-800 mt-1" id="stat-chantiers-actifs">0</p>
+            </div>
+            <div class="w-12 h-12 bg-blue-100 text-blue-700 rounded-lg flex items-center justify-center text-xl">
+              <i class="fa-solid fa-hammer"></i>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Clients</p>
+              <p class="text-2xl font-black text-slate-800 mt-1" id="stat-clients">0</p>
+            </div>
+            <div class="w-12 h-12 bg-slate-100 text-slate-700 rounded-lg flex items-center justify-center text-xl">
+              <i class="fa-solid fa-users"></i>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Devis Signés (TTC)</p>
+              <p class="text-2xl font-black text-emerald-600 mt-1" id="stat-ca">0.00 €</p>
+            </div>
+            <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center text-xl">
+              <i class="fa-solid fa-euro-sign"></i>
+            </div>
+          </div>
         </div>
 
-        <!-- Widget Chantiers -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-          <div class="p-4 border-b border-slate-100 flex justify-between items-center">
-            <h2 class="font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-list-check text-slate-400"></i> Aperçu des chantiers
-            </h2>
-            <button onclick="switchTab('chantiers')" class="text-xs font-medium text-amber-600 hover:underline">Voir tout &rarr;</button>
+        <!-- Prochaines Premières Visites & Chantiers Récents -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-amber-50/50">
+              <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-car-side text-amber-600"></i> Prochaines Visites Techniques
+              </h2>
+              <button onclick="openRdvModal()" class="text-xs bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-2.5 py-1 rounded-md">
+                + Nouveau RDV
+              </button>
+            </div>
+            <div class="p-4 flex-1 space-y-3" id="dashboard-rdv-list"></div>
           </div>
-          <div class="overflow-x-auto flex-1">
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center">
+              <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-slate-400"></i> Aperçu des chantiers
+              </h2>
+              <button onclick="switchTab('chantiers')" class="text-xs font-medium text-amber-600 hover:underline">Voir tout &rarr;</button>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-xs">
+                  <tr>
+                    <th class="px-4 py-3">Chantier</th>
+                    <th class="px-4 py-3">Client</th>
+                    <th class="px-4 py-3">Statut</th>
+                    <th class="px-4 py-3 text-right">Budget</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-chantiers-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. AGENDA & RENDEZ-VOUS (CALENDRIER) -->
+      <section id="tab-agenda" class="tab-content space-y-6">
+        <div class="flex justify-between items-center flex-wrap gap-3">
+          <div>
+            <h2 class="text-xl font-black text-slate-800">Agenda & Premières Visites</h2>
+            <p class="text-xs text-slate-500">Planifiez vos visites préalables, métrés et rendez-vous clients</p>
+          </div>
+          <button onclick="openRdvModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
+            <i class="fa-solid fa-calendar-plus"></i> Fixer une Première Visite
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex justify-between items-center">
+              <h3 class="font-bold text-slate-800 text-lg" id="calendar-month-year">Mois Année</h3>
+              <div class="flex gap-1">
+                <button onclick="changeMonth(-1)" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg"><i class="fa-solid fa-chevron-left"></i></button>
+                <button onclick="changeMonth(0)" class="px-3 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">Aujourd'hui</button>
+                <button onclick="changeMonth(1)" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg"><i class="fa-solid fa-chevron-right"></i></button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center font-bold text-xs text-slate-400 uppercase py-2 border-b">
+              <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center text-sm" id="calendar-grid"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+              <div>
+                <h3 class="font-bold text-slate-800" id="agenda-selected-date-title">Visites planifiées</h3>
+                <p class="text-xs text-slate-400" id="agenda-selected-date-sub">Cliquez sur un jour du calendrier</p>
+              </div>
+              <button onclick="openRdvModal(null, selectedCalendarDate)" class="text-xs text-amber-600 hover:text-amber-700 font-bold">
+                + Ajouter à cette date
+              </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-3" id="agenda-day-rdv-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CHANTIERS -->
+      <section id="tab-chantiers" class="tab-content space-y-4">
+        <div class="flex justify-between items-center flex-wrap gap-3">
+          <div>
+            <h2 class="text-xl font-black text-slate-800">Suivi des Chantiers</h2>
+            <p class="text-xs text-slate-500">Planifiez, gérez l'état d'avancement et les budgets</p>
+          </div>
+          <button onclick="openChantierModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
+            <i class="fa-solid fa-plus"></i> Nouveau Chantier
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="chantiers-grid"></div>
+      </section>
+
+      <!-- 4. CLIENTS -->
+      <section id="tab-clients" class="tab-content space-y-4">
+        <div class="flex justify-between items-center flex-wrap gap-3">
+          <div>
+            <h2 class="text-xl font-black text-slate-800">Répertoire Clients</h2>
+            <p class="text-xs text-slate-500">Coordonnées, adresses de chantier et historiques</p>
+          </div>
+          <button onclick="openClientModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
+            <i class="fa-solid fa-user-plus"></i> Nouveau Client
+          </button>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-3 border-b border-slate-100 bg-slate-50">
+            <input type="text" id="client-search" oninput="renderClients()" placeholder="Rechercher par nom, ville, email..." class="w-full sm:w-80 px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-blue-500">
+          </div>
+          <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-xs border-b border-slate-200">
                 <tr>
-                  <th class="px-4 py-3">Chantier</th>
-                  <th class="px-4 py-3">Client</th>
-                  <th class="px-4 py-3">Statut</th>
-                  <th class="px-4 py-3 text-right">Budget</th>
+                  <th class="px-4 py-3">Nom / Société</th>
+                  <th class="px-4 py-3">Téléphone</th>
+                  <th class="px-4 py-3">Email</th>
+                  <th class="px-4 py-3">Adresse / Chantier</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody id="dashboard-chantiers-tbody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="clients-table-tbody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 2. AGENDA & RENDEZ-VOUS (CALENDRIER) -->
-    <section id="tab-agenda" class="tab-content space-y-6">
-      <div class="flex justify-between items-center flex-wrap gap-3">
-        <div>
-          <h2 class="text-xl font-black text-slate-800">Agenda & Premières Visites</h2>
-          <p class="text-xs text-slate-500">Planifiez vos visites préalables, métrés et rendez-vous clients</p>
-        </div>
-        <button onclick="openRdvModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
-          <i class="fa-solid fa-calendar-plus"></i> Fixer une Première Visite
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Calendrier Interactif -->
-        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div class="flex justify-between items-center">
-            <h3 class="font-bold text-slate-800 text-lg" id="calendar-month-year">Mois Année</h3>
-            <div class="flex gap-1">
-              <button onclick="changeMonth(-1)" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg"><i class="fa-solid fa-chevron-left"></i></button>
-              <button onclick="changeMonth(0)" class="px-3 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">Aujourd'hui</button>
-              <button onclick="changeMonth(1)" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg"><i class="fa-solid fa-chevron-right"></i></button>
-            </div>
+      <!-- 5. DEVIS -->
+      <section id="tab-devis" class="tab-content space-y-4">
+        <div class="flex justify-between items-center flex-wrap gap-3">
+          <div>
+            <h2 class="text-xl font-black text-slate-800">Devis & Chiffrage</h2>
+            <p class="text-xs text-slate-500">Créez des propositions tarifaires détaillées avec export PDF / Impression</p>
           </div>
+          <button onclick="openDevisModal()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
+            <i class="fa-solid fa-file-circle-plus"></i> Créer un Devis
+          </button>
+        </div>
 
-          <!-- Jours Semaine -->
-          <div class="grid grid-cols-7 gap-1 text-center font-bold text-xs text-slate-400 uppercase py-2 border-b">
-            <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-xs border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">N° Devis</th>
+                  <th class="px-4 py-3">Client</th>
+                  <th class="px-4 py-3">Date</th>
+                  <th class="px-4 py-3 text-right">Total HT</th>
+                  <th class="px-4 py-3 text-right">Total TTC</th>
+                  <th class="px-4 py-3 text-center">Statut</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="devis-table-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
           </div>
-
-          <!-- Grille des Jours -->
-          <div class="grid grid-cols-7 gap-1 text-center text-sm" id="calendar-grid"></div>
         </div>
+      </section>
 
-        <!-- Liste des visites du jour sélectionné ou à venir -->
-        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col space-y-4">
-          <div class="flex justify-between items-center border-b pb-3">
-            <div>
-              <h3 class="font-bold text-slate-800" id="agenda-selected-date-title">Visites planifiées</h3>
-              <p class="text-xs text-slate-400" id="agenda-selected-date-sub">Cliquez sur un jour du calendrier</p>
-            </div>
-            <button onclick="openRdvModal(null, selectedCalendarDate)" class="text-xs text-amber-600 hover:text-amber-700 font-bold">
-              + Ajouter à cette date
-            </button>
-          </div>
-
-          <div class="flex-1 overflow-y-auto space-y-3" id="agenda-day-rdv-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. CHANTIERS -->
-    <section id="tab-chantiers" class="tab-content space-y-4">
-      <div class="flex justify-between items-center flex-wrap gap-3">
-        <div>
-          <h2 class="text-xl font-black text-slate-800">Suivi des Chantiers</h2>
-          <p class="text-xs text-slate-500">Planifiez, gérez l'état d'avancement et les budgets</p>
-        </div>
-        <button onclick="openChantierModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
-          <i class="fa-solid fa-plus"></i> Nouveau Chantier
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="chantiers-grid"></div>
-    </section>
-
-    <!-- 4. CLIENTS -->
-    <section id="tab-clients" class="tab-content space-y-4">
-      <div class="flex justify-between items-center flex-wrap gap-3">
-        <div>
-          <h2 class="text-xl font-black text-slate-800">Répertoire Clients</h2>
-          <p class="text-xs text-slate-500">Coordonnées, adresses de chantier et historiques</p>
-        </div>
-        <button onclick="openClientModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
-          <i class="fa-solid fa-user-plus"></i> Nouveau Client
-        </button>
-      </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-3 border-b border-slate-100 bg-slate-50">
-          <input type="text" id="client-search" oninput="renderClients()" placeholder="Rechercher par nom, ville, email..." class="w-full sm:w-80 px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-blue-500">
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 text-slate-500 uppercase text-xs border-b border-slate-200">
-              <tr>
-                <th class="px-4 py-3">Nom / Société</th>
-                <th class="px-4 py-3">Téléphone</th>
-                <th class="px-4 py-3">Email</th>
-                <th class="px-4 py-3">Adresse / Chantier</th>
-                <th class="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="clients-table-tbody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. DEVIS -->
-    <section id="tab-devis" class="tab-content space-y-4">
-      <div class="flex justify-between items-center flex-wrap gap-3">
-        <div>
-          <h2 class="text-xl font-black text-slate-800">Devis & Chiffrage</h2>
-          <p class="text-xs text-slate-500">Créez des propositions tarifaires détaillées avec export PDF / Impression</p>
-        </div>
-        <button onclick="openDevisModal()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
-          <i class="fa-solid fa-file-circle-plus"></i> Créer un Devis
-        </button>
-      </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 text-slate-500 uppercase text-xs border-b border-slate-200">
-              <tr>
-                <th class="px-4 py-3">N° Devis</th>
-                <th class="px-4 py-3">Client</th>
-                <th class="px-4 py-3">Date</th>
-                <th class="px-4 py-3 text-right">Total HT</th>
-                <th class="px-4 py-3 text-right">Total TTC</th>
-                <th class="px-4 py-3 text-center">Statut</th>
-                <th class="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="devis-table-tbody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-  </main>
+    </main>
+  </div>
 
   <!-- ZONE D'IMPRESSION DEVIS -->
   <div id="devis-print-area" class="hidden bg-white p-8 max-w-4xl mx-auto"></div>
@@ -463,26 +494,172 @@
     </div>
   </div>
 
-  <!-- JAVASCRIPT APPLICATION -->
-  <script>
-    // --- GESTION DES DONNEES ---
-    let store = {
-      clients: JSON.parse(localStorage.getItem('bm_v3_clients')) || [],
-      chantiers: JSON.parse(localStorage.getItem('bm_v3_chantiers')) || [],
-      devis: JSON.parse(localStorage.getItem('bm_v3_devis')) || [],
-      rdvs: JSON.parse(localStorage.getItem('bm_v3_rdvs')) || []
+  <!-- SCRIPT FIREBASE & LOGIQUE DE L'APPLICATION -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { 
+      getAuth, 
+      onAuthStateChanged, 
+      signInWithEmailAndPassword, 
+      createUserWithEmailAndPassword, 
+      signOut 
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { 
+      getFirestore, 
+      collection, 
+      doc, 
+      setDoc, 
+      deleteDoc, 
+      onSnapshot, 
+      writeBatch 
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // Configuration Firebase svh-suivi
+    const firebaseConfig = {
+      apiKey: "AIzaSyDfgbpgE236QWrpYezAS1fc4O-Wc8lkKds",
+      authDomain: "svh-suivi.firebaseapp.com",
+      projectId: "svh-suivi",
+      storageBucket: "svh-suivi.firebasestorage.app",
+      messagingSenderId: "264724405683",
+      appId: "1:264724405683:web:bd5dde20f143e5c4cd7fc6",
+      measurementId: "G-H669HEXKJG"
     };
 
-    function persist() {
-      localStorage.setItem('bm_v3_clients', JSON.stringify(store.clients));
-      localStorage.setItem('bm_v3_chantiers', JSON.stringify(store.chantiers));
-      localStorage.setItem('bm_v3_devis', JSON.stringify(store.devis));
-      localStorage.setItem('bm_v3_rdvs', JSON.stringify(store.rdvs));
-      updateDashboard();
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let unsubscribers = [];
+
+    // Base de données locale synchronisée en temps réel
+    window.store = {
+      clients: [],
+      chantiers: [],
+      devis: [],
+      rdvs: []
+    };
+
+    // --- GESTION DE L'AUTHENTIFICATION ---
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      const authScreen = document.getElementById('auth-screen');
+      const mainApp = document.getElementById('main-app');
+
+      unsubscribers.forEach(unsub => unsub());
+      unsubscribers = [];
+
+      if (user) {
+        authScreen.classList.add('hidden');
+        mainApp.classList.remove('hidden');
+        mainApp.classList.add('flex');
+        document.getElementById('user-display').textContent = user.email;
+
+        // Démarrer l'écoute temps réel des collections de l'utilisateur
+        setupRealtimeSync(user.uid);
+      } else {
+        authScreen.classList.remove('hidden');
+        mainApp.classList.add('hidden');
+        mainApp.classList.remove('flex');
+        window.store = { clients: [], chantiers: [], devis: [], rdvs: [] };
+        renderAllViews();
+      }
+    });
+
+    window.handleAuth = async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value;
+      const pass = document.getElementById('auth-password').value;
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        errEl.textContent = "Erreur de connexion : " + err.message;
+        errEl.classList.remove('hidden');
+      }
+    };
+
+    window.handleSignUp = async function() {
+      const email = document.getElementById('auth-email').value;
+      const pass = document.getElementById('auth-password').value;
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+
+      if (!email || !pass) {
+        errEl.textContent = "Veuillez renseigner un email et un mot de passe.";
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        await createUserWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        errEl.textContent = "Erreur lors de l'inscription : " + err.message;
+        errEl.classList.remove('hidden');
+      }
+    };
+
+    window.handleSignOut = function() {
+      signOut(auth);
+    };
+
+    // --- SYNCHRONISATION EN TEMPS RÉEL (FIRESTORE) ---
+    function setupRealtimeSync(uid) {
+      const collections = ['clients', 'chantiers', 'devis', 'rdvs'];
+
+      collections.forEach(colName => {
+        const q = collection(db, 'users', uid, colName);
+        const unsub = onSnapshot(q, (snapshot) => {
+          const items = [];
+          snapshot.forEach(docSnap => {
+            items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          window.store[colName] = items;
+          renderAllViews();
+        }, (error) => {
+          console.error(`Erreur d'écoute sur ${colName}:`, error);
+        });
+
+        unsubscribers.push(unsub);
+      });
     }
 
+    function renderAllViews() {
+      updateDashboard();
+      renderAgendaView();
+      renderChantiers();
+      renderClients();
+      renderDevis();
+    }
+
+    // --- FONCTIONS CLOUD PERSISTANTES ---
+    window.dbSaveItem = async function(collectionName, item) {
+      if (!currentUser) return;
+      try {
+        const itemRef = doc(db, 'users', currentUser.uid, collectionName, item.id);
+        const dataToSave = { ...item };
+        delete dataToSave.id;
+        await setDoc(itemRef, dataToSave);
+      } catch (e) {
+        console.error("Erreur sauvegarde Firestore :", e);
+        alert("Erreur lors de l'enregistrement sur le serveur.");
+      }
+    };
+
+    window.dbDeleteItem = async function(collectionName, itemId) {
+      if (!currentUser) return;
+      try {
+        await deleteDoc(doc(db, 'users', currentUser.uid, collectionName, itemId));
+      } catch (e) {
+        console.error("Erreur suppression Firestore :", e);
+        alert("Erreur lors de la suppression sur le serveur.");
+      }
+    };
+
     // --- NAVIGATION ONGLETS ---
-    function switchTab(tabName) {
+    window.switchTab = function(tabName) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       const target = document.getElementById('tab-' + tabName);
       if (target) target.classList.add('active');
@@ -503,45 +680,43 @@
       if (tabName === 'chantiers') renderChantiers();
       if (tabName === 'clients') renderClients();
       if (tabName === 'devis') renderDevis();
-    }
+    };
 
     // --- MODALES ---
-    function openModal(id) {
+    window.openModal = function(id) {
       document.getElementById(id).classList.add('active');
-    }
+    };
 
-    function closeModals() {
+    window.closeModals = function() {
       document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('active'));
-    }
+    };
 
     // --- CALENDRIER & AGENDA ---
-    let currentCalendarDate = new Date();
-    let selectedCalendarDate = new Date().toISOString().split('T')[0];
-
+    window.currentCalendarDate = new Date();
+    window.selectedCalendarDate = new Date().toISOString().split('T')[0];
     const monthNames = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
-    function changeMonth(direction) {
+    window.changeMonth = function(direction) {
       if (direction === 0) {
-        currentCalendarDate = new Date();
+        window.currentCalendarDate = new Date();
       } else {
-        currentCalendarDate.setMonth(currentCalendarDate.getMonth() + direction);
+        window.currentCalendarDate.setMonth(window.currentCalendarDate.getMonth() + direction);
       }
       renderAgendaView();
-    }
+    };
 
-    function renderAgendaView() {
-      const year = currentCalendarDate.getFullYear();
-      const month = currentCalendarDate.getMonth();
+    window.renderAgendaView = function() {
+      const year = window.currentCalendarDate.getFullYear();
+      const month = window.currentCalendarDate.getMonth();
 
       document.getElementById('calendar-month-year').innerText = `${monthNames[month]} ${year}`;
 
       const grid = document.getElementById('calendar-grid');
       grid.innerHTML = '';
 
-      const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7; // Lundi = 0
+      const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-      // Jours vides
       for (let i = 0; i < firstDayIndex; i++) {
         const emptyCell = document.createElement('div');
         emptyCell.className = 'py-3 text-slate-300';
@@ -550,11 +725,10 @@
 
       const todayStr = new Date().toISOString().split('T')[0];
 
-      // Jours du mois
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const hasRdv = store.rdvs.some(r => r.date === dateStr);
-        const isSelected = selectedCalendarDate === dateStr;
+        const hasRdv = (window.store.rdvs || []).some(r => r.date === dateStr);
+        const isSelected = window.selectedCalendarDate === dateStr;
         const isToday = todayStr === dateStr;
 
         const dayBtn = document.createElement('button');
@@ -565,7 +739,7 @@
 
         dayBtn.innerHTML = `<span>${d}</span>`;
         dayBtn.onclick = () => {
-          selectedCalendarDate = dateStr;
+          window.selectedCalendarDate = dateStr;
           renderAgendaView();
         };
 
@@ -573,18 +747,18 @@
       }
 
       renderDayRdvList();
-    }
+    };
 
-    function renderDayRdvList() {
+    window.renderDayRdvList = function() {
       const list = document.getElementById('agenda-day-rdv-list');
       const title = document.getElementById('agenda-selected-date-title');
       const sub = document.getElementById('agenda-selected-date-sub');
 
-      const [y, m, d] = selectedCalendarDate.split('-');
+      const [y, m, d] = window.selectedCalendarDate.split('-');
       const formattedDate = `${d} ${monthNames[parseInt(m) - 1]} ${y}`;
       title.innerText = `Visites du ${formattedDate}`;
 
-      const dayRdvs = store.rdvs.filter(r => r.date === selectedCalendarDate).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const dayRdvs = (window.store.rdvs || []).filter(r => r.date === window.selectedCalendarDate).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
       sub.innerText = `${dayRdvs.length} rendez-vous planifié(s)`;
 
       list.innerHTML = '';
@@ -598,7 +772,7 @@
       }
 
       dayRdvs.forEach(rdv => {
-        const client = store.clients.find(c => c.id === rdv.clientId);
+        const client = window.store.clients.find(c => c.id === rdv.clientId);
         const mapsUrl = rdv.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rdv.address)}` : null;
 
         const card = document.createElement('div');
@@ -626,35 +800,35 @@
         `;
         list.appendChild(card);
       });
-    }
+    };
 
-    function openRdvModal(rdv = null, prefillDate = null) {
+    window.openRdvModal = function(rdv = null, prefillDate = null) {
       document.getElementById('form-rdv').reset();
       const select = document.getElementById('input-rdv-client');
       select.innerHTML = '<option value="">-- Sélectionner un client --</option>' + 
-        store.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        window.store.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
 
       document.getElementById('input-rdv-id').value = rdv ? rdv.id : '';
       document.getElementById('input-rdv-client').value = rdv ? rdv.clientId : '';
-      document.getElementById('input-rdv-date').value = rdv ? rdv.date : (prefillDate || selectedCalendarDate || new Date().toISOString().split('T')[0]);
+      document.getElementById('input-rdv-date').value = rdv ? rdv.date : (prefillDate || window.selectedCalendarDate || new Date().toISOString().split('T')[0]);
       document.getElementById('input-rdv-time').value = rdv ? rdv.time : '09:00';
       document.getElementById('input-rdv-title').value = rdv ? rdv.title : 'Première visite / Devis & Métré';
       document.getElementById('input-rdv-address').value = rdv ? rdv.address || '' : '';
       document.getElementById('input-rdv-notes').value = rdv ? rdv.notes || '' : '';
       document.getElementById('rdv-modal-title').innerText = rdv ? 'Modifier le RDV' : 'Planifier une Première Visite';
       openModal('modal-rdv');
-    }
+    };
 
-    function autoFillRdvAddress() {
+    window.autoFillRdvAddress = function() {
       const clientId = document.getElementById('input-rdv-client').value;
-      const client = store.clients.find(c => c.id === clientId);
+      const client = window.store.clients.find(c => c.id === clientId);
       const addressInput = document.getElementById('input-rdv-address');
       if (client && client.address && !addressInput.value) {
         addressInput.value = client.address;
       }
-    }
+    };
 
-    function handleSaveRdv(e) {
+    window.handleSaveRdv = async function(e) {
       e.preventDefault();
       const id = document.getElementById('input-rdv-id').value;
       const data = {
@@ -667,39 +841,29 @@
         notes: document.getElementById('input-rdv-notes').value.trim()
       };
 
-      if (id) {
-        const idx = store.rdvs.findIndex(r => r.id === id);
-        store.rdvs[idx] = data;
-      } else {
-        store.rdvs.push(data);
-      }
-
-      selectedCalendarDate = data.date;
-      currentCalendarDate = new Date(data.date);
-      persist();
+      await window.dbSaveItem('rdvs', data);
+      window.selectedCalendarDate = data.date;
+      window.currentCalendarDate = new Date(data.date);
       closeModals();
-      renderAgendaView();
-    }
+    };
 
-    function editRdv(id) {
-      const rdv = store.rdvs.find(r => r.id === id);
+    window.editRdv = function(id) {
+      const rdv = window.store.rdvs.find(r => r.id === id);
       if (rdv) openRdvModal(rdv);
-    }
+    };
 
-    function deleteRdv(id) {
+    window.deleteRdv = async function(id) {
       if (confirm('Annuler et supprimer ce rendez-vous ?')) {
-        store.rdvs = store.rdvs.filter(r => r.id !== id);
-        persist();
-        renderAgendaView();
+        await window.dbDeleteItem('rdvs', id);
       }
-    }
+    };
 
     // --- CHANTIERS ---
-    function renderChantiers() {
+    window.renderChantiers = function() {
       const container = document.getElementById('chantiers-grid');
       container.innerHTML = '';
 
-      if (store.chantiers.length === 0) {
+      if (window.store.chantiers.length === 0) {
         container.innerHTML = `
           <div class="col-span-full py-12 text-center bg-white rounded-xl border border-dashed border-slate-300 p-8">
             <i class="fa-solid fa-helmet-safety text-4xl text-slate-300 mb-2"></i>
@@ -718,8 +882,8 @@
         'Bloque': { label: 'En pause', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
       };
 
-      store.chantiers.forEach(ch => {
-        const client = store.clients.find(c => c.id === ch.clientId);
+      window.store.chantiers.forEach(ch => {
+        const client = window.store.clients.find(c => c.id === ch.clientId);
         const st = statusMap[ch.status] || statusMap['En_Cours'];
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition';
@@ -745,13 +909,13 @@
         `;
         container.appendChild(card);
       });
-    }
+    };
 
-    function openChantierModal(item = null) {
+    window.openChantierModal = function(item = null) {
       document.getElementById('form-chantier').reset();
       const select = document.getElementById('input-chantier-client');
       select.innerHTML = '<option value="">-- Aucun client lié --</option>' + 
-        store.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        window.store.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
 
       document.getElementById('input-chantier-id').value = item ? item.id : '';
       document.getElementById('input-chantier-name').value = item ? item.name : '';
@@ -761,9 +925,9 @@
       document.getElementById('input-chantier-notes').value = item ? item.notes || '' : '';
       document.getElementById('chantier-modal-title').innerText = item ? 'Modifier le chantier' : 'Nouveau Chantier';
       openModal('modal-chantier');
-    }
+    };
 
-    function handleSaveChantier(e) {
+    window.handleSaveChantier = async function(e) {
       e.preventDefault();
       const id = document.getElementById('input-chantier-id').value;
       const data = {
@@ -775,38 +939,29 @@
         notes: document.getElementById('input-chantier-notes').value.trim()
       };
 
-      if (id) {
-        const idx = store.chantiers.findIndex(c => c.id === id);
-        store.chantiers[idx] = data;
-      } else {
-        store.chantiers.push(data);
-      }
-      persist();
+      await window.dbSaveItem('chantiers', data);
       closeModals();
-      renderChantiers();
-    }
+    };
 
-    function editChantier(id) {
-      const item = store.chantiers.find(c => c.id === id);
+    window.editChantier = function(id) {
+      const item = window.store.chantiers.find(c => c.id === id);
       if (item) openChantierModal(item);
-    }
+    };
 
-    function deleteChantier(id) {
+    window.deleteChantier = async function(id) {
       if (confirm('Supprimer définitivement ce chantier ?')) {
-        store.chantiers = store.chantiers.filter(c => c.id !== id);
-        persist();
-        renderChantiers();
+        await window.dbDeleteItem('chantiers', id);
       }
-    }
+    };
 
     // --- CLIENTS ---
-    function renderClients() {
+    window.renderClients = function() {
       const q = (document.getElementById('client-search')?.value || '').toLowerCase();
       const tbody = document.getElementById('clients-table-tbody');
       tbody.innerHTML = '';
 
-      const list = store.clients.filter(c => 
-        c.name.toLowerCase().includes(q) || 
+      const list = window.store.clients.filter(c => 
+        (c.name || '').toLowerCase().includes(q) || 
         (c.address && c.address.toLowerCase().includes(q)) || 
         (c.email && c.email.toLowerCase().includes(q))
       );
@@ -832,9 +987,9 @@
         `;
         tbody.appendChild(tr);
       });
-    }
+    };
 
-    function openClientModal(client = null) {
+    window.openClientModal = function(client = null) {
       document.getElementById('form-client').reset();
       document.getElementById('input-client-id').value = client ? client.id : '';
       document.getElementById('input-client-name').value = client ? client.name : '';
@@ -843,9 +998,9 @@
       document.getElementById('input-client-address').value = client ? client.address || '' : '';
       document.getElementById('client-modal-title').innerText = client ? 'Modifier le client' : 'Nouveau Client';
       openModal('modal-client');
-    }
+    };
 
-    function handleSaveClient(e) {
+    window.handleSaveClient = async function(e) {
       e.preventDefault();
       const id = document.getElementById('input-client-id').value;
       const data = {
@@ -856,36 +1011,27 @@
         address: document.getElementById('input-client-address').value.trim()
       };
 
-      if (id) {
-        const idx = store.clients.findIndex(c => c.id === id);
-        store.clients[idx] = data;
-      } else {
-        store.clients.push(data);
-      }
-      persist();
+      await window.dbSaveItem('clients', data);
       closeModals();
-      renderClients();
-    }
+    };
 
-    function editClient(id) {
-      const item = store.clients.find(c => c.id === id);
+    window.editClient = function(id) {
+      const item = window.store.clients.find(c => c.id === id);
       if (item) openClientModal(item);
-    }
+    };
 
-    function deleteClient(id) {
+    window.deleteClient = async function(id) {
       if (confirm('Supprimer ce client ?')) {
-        store.clients = store.clients.filter(c => c.id !== id);
-        persist();
-        renderClients();
+        await window.dbDeleteItem('clients', id);
       }
-    }
+    };
 
     // --- DEVIS ---
-    function renderDevis() {
+    window.renderDevis = function() {
       const tbody = document.getElementById('devis-table-tbody');
       tbody.innerHTML = '';
 
-      if (store.devis.length === 0) {
+      if (window.store.devis.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Aucun devis créé.</td></tr>`;
         return;
       }
@@ -897,8 +1043,8 @@
         'Refuse': 'bg-rose-100 text-rose-800 font-semibold'
       };
 
-      store.devis.forEach(d => {
-        const client = store.clients.find(c => c.id === d.clientId);
+      window.store.devis.forEach(d => {
+        const client = window.store.clients.find(c => c.id === d.clientId);
         let totalHT = 0;
         let totalTTC = 0;
         (d.lines || []).forEach(l => {
@@ -923,9 +1069,9 @@
         `;
         tbody.appendChild(tr);
       });
-    }
+    };
 
-    function addDevisLineItem(desc = '', qty = 1, price = 0, tva = 20) {
+    window.addDevisLineItem = function(desc = '', qty = 1, price = 0, tva = 20) {
       const container = document.getElementById('devis-lines-container');
       const div = document.createElement('div');
       div.className = 'devis-line-row grid grid-cols-12 gap-2 items-center';
@@ -942,23 +1088,23 @@
         <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-rose-500 hover:text-rose-700 text-center"><i class="fa-solid fa-trash"></i></button>
       `;
       container.appendChild(div);
-    }
+    };
 
-    function openDevisModal() {
+    window.openDevisModal = function() {
       document.getElementById('form-devis').reset();
       const select = document.getElementById('input-devis-client');
       select.innerHTML = '<option value="">-- Sélectionner un client --</option>' + 
-        store.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        window.store.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
 
       document.getElementById('input-devis-id').value = '';
-      document.getElementById('input-devis-number').value = 'DEV-' + new Date().getFullYear() + '-' + String(store.devis.length + 1).padStart(3, '0');
+      document.getElementById('input-devis-number').value = 'DEV-' + new Date().getFullYear() + '-' + String(window.store.devis.length + 1).padStart(3, '0');
       document.getElementById('input-devis-date').value = new Date().toISOString().split('T')[0];
       document.getElementById('devis-lines-container').innerHTML = '';
       addDevisLineItem('Main d\'œuvre & Déplacement', 1, 150, 20);
       openModal('modal-devis');
-    }
+    };
 
-    function handleSaveDevis(e) {
+    window.handleSaveDevis = async function(e) {
       e.preventDefault();
       const lineRows = document.querySelectorAll('#devis-lines-container .devis-line-row');
       const lines = Array.from(lineRows).map(row => ({
@@ -977,24 +1123,20 @@
         lines: lines
       };
 
-      store.devis.push(data);
-      persist();
+      await window.dbSaveItem('devis', data);
       closeModals();
-      renderDevis();
-    }
+    };
 
-    function deleteDevis(id) {
+    window.deleteDevis = async function(id) {
       if (confirm('Supprimer ce devis ?')) {
-        store.devis = store.devis.filter(d => d.id !== id);
-        persist();
-        renderDevis();
+        await window.dbDeleteItem('devis', id);
       }
-    }
+    };
 
-    function printDevis(id) {
-      const d = store.devis.find(item => item.id === id);
+    window.printDevis = function(id) {
+      const d = window.store.devis.find(item => item.id === id);
       if (!d) return;
-      const client = store.clients.find(c => c.id === d.clientId) || { name: 'Client Divers', address: '', phone: '', email: '' };
+      const client = window.store.clients.find(c => c.id === d.clientId) || { name: 'Client Divers', address: '', phone: '', email: '' };
 
       let totalHT = 0;
       let totalTVA = 0;
@@ -1075,30 +1217,29 @@
       `;
       printArea.classList.remove('hidden');
       printArea.scrollIntoView({ behavior: 'smooth' });
-    }
+    };
 
     // --- DASHBOARD ---
-    function updateDashboard() {
+    window.updateDashboard = function() {
       const today = new Date().toISOString().split('T')[0];
-      const futureRdvs = store.rdvs.filter(r => r.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      const futureRdvs = (window.store.rdvs || []).filter(r => r.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
       document.getElementById('stat-rdv-count').innerText = futureRdvs.length;
-      document.getElementById('stat-clients').innerText = store.clients.length;
-      document.getElementById('stat-chantiers-actifs').innerText = store.chantiers.filter(c => c.status === 'En_Cours').length;
+      document.getElementById('stat-clients').innerText = (window.store.clients || []).length;
+      document.getElementById('stat-chantiers-actifs').innerText = (window.store.chantiers || []).filter(c => c.status === 'En_Cours').length;
 
-      const ca = store.devis
+      const ca = (window.store.devis || [])
         .filter(d => d.status === 'Accepte')
         .reduce((sum, d) => sum + (d.lines || []).reduce((acc, l) => acc + (l.qty * l.price * (1 + (l.tva / 100))), 0), 0);
       document.getElementById('stat-ca').innerText = ca.toFixed(2) + ' €';
 
-      // Widget Dashboard RDV
       const rdvContainer = document.getElementById('dashboard-rdv-list');
       rdvContainer.innerHTML = '';
       if (futureRdvs.length === 0) {
         rdvContainer.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Aucun rendez-vous planifié à venir.</p>';
       } else {
         futureRdvs.slice(0, 3).forEach(r => {
-          const client = store.clients.find(c => c.id === r.clientId);
+          const client = window.store.clients.find(c => c.id === r.clientId);
           const [y, m, d] = r.date.split('-');
           rdvContainer.innerHTML += `
             <div class="flex items-center justify-between p-3 rounded-lg border border-slate-100 bg-slate-50 text-xs">
@@ -1106,7 +1247,7 @@
                 <div class="font-bold text-slate-800">${r.title}</div>
                 <div class="text-slate-500 font-medium">${client ? client.name : 'Client'} • <span class="text-amber-700 font-semibold">${d}/${m} à ${r.time || '09:00'}</span></div>
               </div>
-              <button onclick="switchTab('agenda'); selectedCalendarDate='${r.date}'; currentCalendarDate=new Date('${r.date}'); renderAgendaView();" class="text-amber-600 hover:text-amber-800 font-semibold">
+              <button onclick="switchTab('agenda'); window.selectedCalendarDate='${r.date}'; window.currentCalendarDate=new Date('${r.date}'); renderAgendaView();" class="text-amber-600 hover:text-amber-800 font-semibold">
                 Voir &rarr;
               </button>
             </div>
@@ -1114,15 +1255,14 @@
         });
       }
 
-      // Widget Dashboard Chantiers
       const tbody = document.getElementById('dashboard-chantiers-tbody');
       tbody.innerHTML = '';
-      const recents = store.chantiers.slice(-4).reverse();
+      const recents = (window.store.chantiers || []).slice(-4).reverse();
       if (recents.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-4 text-center text-slate-400 text-xs">Aucun chantier créé.</td></tr>`;
       } else {
         recents.forEach(ch => {
-          const client = store.clients.find(c => c.id === ch.clientId);
+          const client = window.store.clients.find(c => c.id === ch.clientId);
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td class="px-4 py-2.5 font-bold text-slate-800">${ch.name}</td>
@@ -1133,44 +1273,53 @@
           tbody.appendChild(tr);
         });
       }
-    }
+    };
 
-    // --- EXPORT & IMPORT JSON ---
-    function exportData() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(store, null, 2));
+    // --- EXPORT & IMPORT JSON / BATCH SYNC ---
+    window.exportData = function() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(window.store, null, 2));
       const a = document.createElement('a');
       a.setAttribute("href", dataStr);
       a.setAttribute("download", "batimanager_backup_" + new Date().toISOString().split('T')[0] + ".json");
       document.body.appendChild(a);
       a.click();
       a.remove();
-    }
+    };
 
-    function importData(event) {
+    window.importData = function(event) {
       const file = event.target.files[0];
-      if (!file) return;
+      if (!file || !currentUser) return;
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = async function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (parsed.clients && parsed.chantiers && parsed.devis) {
-            store = parsed;
-            if (!store.rdvs) store.rdvs = [];
-            persist();
-            switchTab('dashboard');
-            alert('Données restaurées avec succès !');
+          if (parsed.clients || parsed.chantiers || parsed.devis) {
+            const batch = writeBatch(db);
+            const collections = ['clients', 'chantiers', 'devis', 'rdvs'];
+
+            collections.forEach(col => {
+              if (Array.isArray(parsed[col])) {
+                parsed[col].forEach(item => {
+                  const itemId = item.id || (col.slice(0,3) + '_' + Date.now() + Math.random().toString(36).substr(2,4));
+                  const itemRef = doc(db, 'users', currentUser.uid, col, itemId);
+                  const data = { ...item };
+                  delete data.id;
+                  batch.set(itemRef, data);
+                });
+              }
+            });
+
+            await batch.commit();
+            alert('Données synchronisées dans le cloud avec succès !');
           } else {
             alert('Format de fichier invalide.');
           }
         } catch(err) {
-          alert('Erreur lors de la lecture du fichier JSON.');
+          alert('Erreur lors de l\'importation des données dans le cloud.');
         }
       };
       reader.readAsText(file);
-    }
-
-    // Initialisation
-    switchTab('dashboard');
+    };
   </script>
 </body>
 </html>
