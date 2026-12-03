@@ -167,6 +167,29 @@
           <div id="week-progress" class="h-full bg-drager-500 transition-all" style="width:0%"></div>
         </div>
 
+        <!-- Bilan du mois : heures supplémentaires -->
+        <div class="bg-navy-900 text-white rounded-xl shadow-sm p-4 sm:p-5">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 class="font-bold" id="month-bilan-title">Bilan du mois</h3>
+            <p class="text-xs text-blue-200/80" id="month-bilan-sub"></p>
+          </div>
+          <div class="grid grid-cols-3 gap-3 mt-3">
+            <div>
+              <p class="text-[10px] sm:text-xs font-semibold text-blue-200/80 uppercase tracking-wider">Heures dues</p>
+              <p class="text-lg sm:text-xl font-black mt-0.5" id="month-due">0h00</p>
+            </div>
+            <div>
+              <p class="text-[10px] sm:text-xs font-semibold text-blue-200/80 uppercase tracking-wider">Heures prestées</p>
+              <p class="text-lg sm:text-xl font-black mt-0.5" id="month-done">0h00</p>
+            </div>
+            <div>
+              <p class="text-[10px] sm:text-xs font-semibold text-blue-200/80 uppercase tracking-wider" id="month-supp-label">Heures supp.</p>
+              <p class="text-lg sm:text-xl font-black mt-0.5" id="month-supp">0h00</p>
+            </div>
+          </div>
+          <p class="text-xs text-blue-200/80 mt-3 pt-3 border-t border-navy-700" id="year-supp"></p>
+        </div>
+
         <div class="grid lg:grid-cols-5 gap-5">
           <!-- Formulaire de pointage -->
           <form id="form-pointage" onsubmit="savePointage(event)" class="min-w-0 lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3 h-fit">
@@ -865,6 +888,30 @@
       restEl.className = `text-xl sm:text-2xl font-black mt-1 ${rest > 0 ? 'text-drager-600' : 'text-emerald-600'}`;
       document.getElementById('week-progress').style.width = (due ? Math.min(100, done / due * 100) : 0) + '%';
 
+      // Bilan du mois de la semaine affichée (mois du jeudi, comme pour les semaines ISO)
+      const ref = addDays(monday, 3);
+      const mStart = new Date(ref.getFullYear(), ref.getMonth(), 1);
+      const mEnd = new Date(ref.getFullYear(), ref.getMonth() + 1, 0);
+      const mb = balanceBetween(mStart, mEnd);
+      const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+      document.getElementById('month-bilan-title').textContent = `Bilan de ${MOIS[ref.getMonth()]} ${ref.getFullYear()}`;
+      document.getElementById('month-bilan-sub').textContent = mb.partial
+        ? `Calculé jusqu'à aujourd'hui (${new Date().toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' })})`
+        : (mb.future ? 'Mois à venir' : 'Mois complet');
+      document.getElementById('month-due').textContent = fmt(mb.due);
+      document.getElementById('month-done').textContent = fmt(mb.done);
+      const supp = mb.done - mb.due;
+      document.getElementById('month-supp-label').textContent = supp >= 0 ? 'Heures supp.' : 'Heures en retard';
+      const sEl = document.getElementById('month-supp');
+      sEl.textContent = (supp > 0 ? '+' : '') + fmt(supp);
+      sEl.className = `text-lg sm:text-xl font-black mt-0.5 ${supp > 0 ? 'text-emerald-300' : supp < 0 ? 'text-rose-300' : 'text-white'}`;
+
+      // Cumul depuis le 1er janvier de la même année
+      const yb = balanceBetween(new Date(ref.getFullYear(), 0, 1), new Date(ref.getFullYear(), 11, 31));
+      const ySupp = yb.done - yb.due;
+      document.getElementById('year-supp').innerHTML =
+        `Solde ${ref.getFullYear()} (depuis le début de ton suivi) : <span class="font-bold ${ySupp > 0 ? 'text-emerald-300' : ySupp < 0 ? 'text-rose-300' : 'text-white'}">${ySupp > 0 ? '+' : ''}${fmt(ySupp)}</span>`;
+
       // Solde de congés pour l'année de la semaine affichée (1 jour par date encodée en « Congé »)
       const year = monday.getFullYear();
       const pris = congesPris(year);
@@ -876,6 +923,24 @@
       cEl.textContent = fmtJ(reste);
       cEl.className = `text-xl sm:text-2xl font-black mt-1 ${reste < 0 ? 'text-rose-600' : 'text-sky-600'}`;
       document.getElementById('conges-detail').textContent = `${fmtJ(pris)} pris sur ${fmtJ(droit)}`;
+    }
+
+    // Heures dues et prestées entre deux dates. On ne compte ni les jours futurs,
+    // ni les jours avant le premier pointage encodé (début du suivi).
+    function balanceBetween(start, end) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const last = end < today ? end : today;
+      const keys = window.store.prestations.map(p => p.date).filter(Boolean).sort();
+      const first = keys.length ? fromKey(keys[0]) : null;
+      const from = first && first > start ? first : start;
+      let due = 0, done = 0;
+      if (!first) return { due, done, partial: start <= today && end > today, future: start > today };
+      for (let d = new Date(from); d <= last; d = addDays(d, 1)) {
+        const t = dayTotals(d);
+        due += t.planned;
+        done += t.worked + t.credited;
+      }
+      return { due, done, partial: start <= today && end > today, future: start > today };
     }
 
     function congesPris(year) {
