@@ -2,316 +2,414 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BâtiManager - Clients, Chantiers, Devis & RDV</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#002766">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dräger">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Dräger</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Couleurs Dräger : bleu foncé #002766, bleu vif #0078CC, blanc
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { 950: '#001a47', 900: '#002766', 800: '#0b3577', 700: '#1c4689', 600: '#335a9a' },
+            drager: {
+              50: '#e8f3fb', 100: '#cfe5f7', 200: '#a0cbef', 300: '#6eaee5', 400: '#3a92d9',
+              500: '#0078cc', 600: '#0066ae', 700: '#00548f', 800: '#003f6e', 900: '#002e52'
+            }
+          }
+        }
+      }
+    };
+  </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     .tab-content { display: none; }
     .tab-content.active { display: block; }
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 50; align-items: center; justify-content: center; padding: 1rem; }
     .modal-backdrop.active { display: flex; }
-    .calendar-day.has-rdv { position: relative; font-weight: 700; color: #b45309; }
-    .calendar-day.has-rdv::after { content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; background: #f59e0b; border-radius: 50%; }
-    .calendar-day.selected { background-color: #f59e0b !important; color: #0f172a !important; font-weight: bold; }
+    .print-only { display: none; }
+    @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
+    html { -webkit-tap-highlight-color: transparent; }
+    /* Logo Dräger (intégré, une seule copie) */
+    .logo-drager { background: url("data:image/webp;base64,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") no-repeat center / contain; aspect-ratio: 640 / 248; }
+    .logo-drager.logo-blanc { filter: brightness(0) invert(1); }
     @media print {
       body * { visibility: hidden; }
-      #devis-print-area, #devis-print-area * { visibility: visible; }
-      #devis-print-area { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
-      .no-print { display: none !important; }
+      #rapport-print, #rapport-print * { visibility: visible; }
+      #rapport-print { position: absolute; left: 0; top: 0; width: 100%; }
+      #rapport-print .no-print { display: none !important; }
+      #rapport-print .print-only { display: block; }
+      #rapport-print { border: none !important; box-shadow: none !important; }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+<body class="bg-[#f2f5fa] text-slate-800 font-sans min-h-screen flex flex-col">
 
-  <!-- ÉCRAN DE CONNEXION / AUTHENTIFICATION (Visible si déconnecté) -->
-  <div id="auth-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6">
-      <div class="text-center space-y-2">
-        <div class="w-14 h-14 bg-amber-500 text-slate-900 rounded-xl flex items-center justify-center mx-auto text-2xl shadow-lg">
-          <i class="fa-solid fa-trowel-bricks"></i>
-        </div>
-        <h2 class="text-2xl font-black text-slate-900">BâtiManager Pro</h2>
-        <p class="text-xs text-slate-500">Connectez-vous pour synchroniser vos chantiers et devis en temps réel</p>
-      </div>
+  <!-- ÉCRAN DE CONNEXION -->
+  <div id="auth-screen" class="fixed inset-0 bg-gradient-to-br from-navy-950 via-navy-900 to-drager-700 z-50 flex flex-col items-center justify-center p-4 gap-6">
+    <div class="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-7 border-t-4 border-drager-500">
+      <div class="logo-drager w-48 mx-auto" role="img" aria-label="Dräger"></div>
 
       <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
         <div>
           <label class="text-xs font-bold text-slate-600 uppercase">Adresse Email</label>
-          <input type="email" id="auth-email" required placeholder="nom@entreprise.com" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          <input type="email" id="auth-email" required placeholder="nom@entreprise.com" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-drager-500 focus:outline-none">
         </div>
         <div>
           <label class="text-xs font-bold text-slate-600 uppercase">Mot de passe</label>
-          <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3 py-2.5 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-drager-500 focus:outline-none">
         </div>
         <div id="auth-error" class="hidden text-xs text-rose-600 bg-rose-50 p-2.5 rounded-lg border border-rose-200"></div>
 
         <div class="flex gap-2 pt-2">
-          <button type="submit" id="btn-login" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition shadow">Se connecter</button>
+          <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm transition shadow">Se connecter</button>
           <button type="button" onclick="handleSignUp()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-lg text-sm transition">S'inscrire</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- APPLICATION PRINCIPALE (Visible une fois connecté) -->
+  <!-- APPLICATION PRINCIPALE -->
   <div id="main-app" class="hidden flex-col min-h-screen">
-    
+
     <!-- Entête & Navigation -->
-    <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-40">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap justify-between items-center gap-4">
-        <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('dashboard')">
-          <div class="w-10 h-10 rounded-lg bg-amber-500 flex items-center justify-center text-slate-900 shadow">
-            <i class="fa-solid fa-trowel-bricks text-xl"></i>
-          </div>
-          <div>
-            <h1 class="text-lg font-bold tracking-wide leading-tight">BâtiManager Pro</h1>
-            <p class="text-xs text-slate-400" id="user-display">Chantiers, Devis & Visites</p>
-          </div>
+    <header class="bg-navy-900 text-white shadow-md sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex justify-between items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="logo-drager logo-blanc h-7 sm:h-8 shrink-0" role="img" aria-label="Dräger"></div>
+          <p class="hidden md:block text-xs text-blue-200/80 border-l border-navy-700 pl-3 truncate" id="user-display"></p>
         </div>
 
-        <!-- Onglets -->
-        <nav class="flex flex-wrap gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700">
-          <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition bg-amber-500 text-slate-900 font-semibold shadow">
-            <i class="fa-solid fa-chart-pie mr-1.5"></i>Tableau de bord
+        <!-- Onglets : en bas de l'écran sur téléphone, dans l'entête sur grand écran -->
+        <nav class="fixed bottom-0 inset-x-0 z-40 flex bg-navy-900 border-t border-navy-700 px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]
+                    sm:static sm:z-auto sm:gap-1 sm:bg-navy-950/60 sm:p-1 sm:rounded-xl sm:border">
+          <button onclick="switchTab('prestations')" id="btn-tab-prestations" class="nav-tab flex-1 sm:flex-none flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-sm transition">
+            <i class="fa-solid fa-business-time text-lg sm:text-sm"></i>Mes heures
           </button>
-          <button onclick="switchTab('agenda')" id="btn-tab-agenda" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
-            <i class="fa-solid fa-calendar-days mr-1.5 text-amber-400"></i>Agenda Visites
+          <button onclick="switchTab('client')" id="btn-tab-client" class="nav-tab flex-1 sm:flex-none flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-sm transition">
+            <i class="fa-solid fa-screwdriver-wrench text-lg sm:text-sm"></i>Client
           </button>
-          <button onclick="switchTab('chantiers')" id="btn-tab-chantiers" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
-            <i class="fa-solid fa-helmet-safety mr-1.5"></i>Chantiers
-          </button>
-          <button onclick="switchTab('clients')" id="btn-tab-clients" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
-            <i class="fa-solid fa-users mr-1.5"></i>Clients
-          </button>
-          <button onclick="switchTab('devis')" id="btn-tab-devis" class="nav-tab px-3 py-1.5 rounded-lg font-medium text-xs sm:text-sm transition text-slate-300 hover:text-white hover:bg-slate-700">
-            <i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Devis
+          <button onclick="switchTab('taches')" id="btn-tab-taches" class="nav-tab flex-1 sm:flex-none flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-sm transition">
+            <i class="fa-solid fa-list-check text-lg sm:text-sm"></i>Tâches
           </button>
         </nav>
 
-        <!-- Sauvegarde / Déconnexion -->
-        <div class="flex items-center gap-2">
-          <button onclick="exportData()" title="Sauvegarder les données en fichier JSON" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700">
-            <i class="fa-solid fa-download mr-1"></i>Sauvegarde
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span id="sync-status" title="Synchronisation" class="text-xs text-blue-200/80 mr-1"><i class="fa-solid fa-circle text-[8px] text-emerald-400"></i></span>
+          <button onclick="exportData()" title="Sauvegarder les données en fichier JSON" class="text-xs bg-navy-800 hover:bg-navy-700 text-blue-100 px-2.5 sm:px-3 py-1.5 rounded-lg border border-navy-700">
+            <i class="fa-solid fa-download"></i><span class="hidden lg:inline ml-1">Sauvegarde</span>
           </button>
-          <label title="Importer un fichier JSON" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700 cursor-pointer">
-            <i class="fa-solid fa-upload mr-1"></i>Restaurer
-            <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
+          <label title="Restaurer depuis un fichier JSON" class="text-xs bg-navy-800 hover:bg-navy-700 text-blue-100 px-2.5 sm:px-3 py-1.5 rounded-lg border border-navy-700 cursor-pointer">
+            <i class="fa-solid fa-upload"></i><span class="hidden lg:inline ml-1">Restaurer</span>
+            <input type="file" accept=".json" onchange="importData(event)" class="hidden">
           </label>
-          <button onclick="handleSignOut()" title="Se déconnecter" class="text-xs bg-rose-900/40 hover:bg-rose-900/60 text-rose-300 px-3 py-1.5 rounded-lg border border-rose-800/50">
+          <button onclick="handleSignOut()" title="Se déconnecter" class="text-xs bg-rose-900/40 hover:bg-rose-900/60 text-rose-300 px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-800/50">
             <i class="fa-solid fa-right-from-bracket"></i>
           </button>
         </div>
       </div>
     </header>
 
-    <!-- Contenu Principal -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full no-print">
+    <main class="max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-28 sm:pb-6 flex-1 w-full">
 
-      <!-- 1. DASHBOARD -->
-      <section id="tab-dashboard" class="tab-content active space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">RDV Visites à venir</p>
-              <p class="text-2xl font-black text-amber-600 mt-1" id="stat-rdv-count">0</p>
-            </div>
-            <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center text-xl">
-              <i class="fa-solid fa-calendar-check"></i>
-            </div>
+      <!-- ONGLET 1 : MES HEURES DE PRESTATION -->
+      <section id="tab-prestations" class="tab-content space-y-5">
+        <div class="flex flex-wrap justify-between items-end gap-3">
+          <div>
+            <h2 class="text-xl font-black text-navy-900">Mes heures de prestation</h2>
+            <p class="text-xs text-slate-500" id="profil-resume">Configurez votre profil employeur pour calculer vos heures dues</p>
           </div>
-
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Chantiers Actifs</p>
-              <p class="text-2xl font-black text-slate-800 mt-1" id="stat-chantiers-actifs">0</p>
-            </div>
-            <div class="w-12 h-12 bg-blue-100 text-blue-700 rounded-lg flex items-center justify-center text-xl">
-              <i class="fa-solid fa-hammer"></i>
-            </div>
-          </div>
-
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Clients</p>
-              <p class="text-2xl font-black text-slate-800 mt-1" id="stat-clients">0</p>
-            </div>
-            <div class="w-12 h-12 bg-slate-100 text-slate-700 rounded-lg flex items-center justify-center text-xl">
-              <i class="fa-solid fa-users"></i>
-            </div>
-          </div>
-
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Devis Signés (TTC)</p>
-              <p class="text-2xl font-black text-emerald-600 mt-1" id="stat-ca">0.00 €</p>
-            </div>
-            <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center text-xl">
-              <i class="fa-solid fa-euro-sign"></i>
-            </div>
-          </div>
+          <button onclick="openProfil()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
+            <i class="fa-solid fa-user-gear mr-1.5 text-drager-600"></i>Mon profil employeur
+          </button>
         </div>
 
-        <!-- Prochaines Premières Visites & Chantiers Récents -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-amber-50/50">
-              <h2 class="font-bold text-slate-800 flex items-center gap-2">
-                <i class="fa-solid fa-car-side text-amber-600"></i> Prochaines Visites Techniques
-              </h2>
-              <button onclick="openRdvModal()" class="text-xs bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-2.5 py-1 rounded-md">
-                + Nouveau RDV
-              </button>
-            </div>
-            <div class="p-4 flex-1 space-y-3" id="dashboard-rdv-list"></div>
+        <!-- Navigation semaine -->
+        <div class="flex items-center justify-between bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm">
+          <button onclick="changeWeek(-1)" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
+          <div class="text-center">
+            <p class="font-bold text-slate-800" id="week-title">Semaine</p>
+            <button onclick="goToCurrentWeek()" class="text-xs text-drager-600 hover:underline">Revenir à cette semaine</button>
           </div>
+          <button onclick="changeWeek(1)" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
 
-          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div class="p-4 border-b border-slate-100 flex justify-between items-center">
-              <h2 class="font-bold text-slate-800 flex items-center gap-2">
-                <i class="fa-solid fa-list-check text-slate-400"></i> Aperçu des chantiers
-              </h2>
-              <button onclick="switchTab('chantiers')" class="text-xs font-medium text-amber-600 hover:underline">Voir tout &rarr;</button>
+        <!-- Résumé semaine -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Heures dues</p>
+            <p class="text-xl sm:text-2xl font-black text-slate-800 mt-1" id="week-due">0h00</p>
+          </div>
+          <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Heures prestées</p>
+            <p class="text-xl sm:text-2xl font-black text-emerald-600 mt-1" id="week-done">0h00</p>
+            <p class="text-xs text-slate-400 mt-1" id="week-done-detail"></p>
+          </div>
+          <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider" id="week-rest-label">Reste à faire</p>
+            <p class="text-2xl font-black text-drager-600 mt-1" id="week-rest">0h00</p>
+          </div>
+          <div class="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider" id="conges-label">Congés restants</p>
+            <p class="text-2xl font-black text-sky-600 mt-1" id="conges-rest">0 j</p>
+            <p class="text-xs text-slate-400 mt-1" id="conges-detail"></p>
+          </div>
+        </div>
+        <div class="w-full h-3 bg-drager-100 rounded-full overflow-hidden">
+          <div id="week-progress" class="h-full bg-drager-500 transition-all" style="width:0%"></div>
+        </div>
+
+        <div class="grid lg:grid-cols-5 gap-5">
+          <!-- Formulaire de pointage -->
+          <form id="form-pointage" onsubmit="savePointage(event)" class="min-w-0 lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3 h-fit">
+            <h3 class="font-bold text-slate-800" id="pointage-form-title"><i class="fa-solid fa-pen-to-square mr-1.5 text-drager-600"></i>Encoder un pointage</h3>
+            <input type="hidden" id="pt-id">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Date</label>
+                <input type="date" id="pt-date" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Type</label>
+                <select id="pt-type" onchange="toggleTypeFields()" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white">
+                  <option value="travail">Travail</option>
+                  <option value="conge">Congé</option>
+                  <option value="maladie">Maladie</option>
+                  <option value="ferie">Jour férié</option>
+                  <option value="recup">Récupération</option>
+                </select>
+              </div>
             </div>
-            <div class="overflow-x-auto flex-1">
-              <table class="w-full text-left text-sm">
-                <thead class="bg-slate-50 text-slate-500 uppercase text-xs">
-                  <tr>
-                    <th class="px-4 py-3">Chantier</th>
-                    <th class="px-4 py-3">Client</th>
-                    <th class="px-4 py-3">Statut</th>
-                    <th class="px-4 py-3 text-right">Budget</th>
-                  </tr>
+            <div id="pt-hours-fields" class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Début</label>
+                <input type="time" id="pt-start" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Fin</label>
+                <input type="time" id="pt-end" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Pause (min)</label>
+                <input type="number" id="pt-pause" min="0" step="5" value="0" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+              </div>
+            </div>
+            <p id="pt-absence-info" class="hidden text-xs text-slate-500 bg-slate-50 border rounded-lg p-2.5">
+              Une absence est comptée pour les heures prévues ce jour-là dans votre profil, sauf la récupération, qui utilise votre solde d'heures supplémentaires.
+            </p>
+            <div>
+              <label class="text-xs font-bold text-slate-600 uppercase">Note (facultatif)</label>
+              <input type="text" id="pt-note" placeholder="Ex : chantier X, formation…" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+            </div>
+            <p class="text-sm text-slate-600">Durée : <span id="pt-preview" class="font-bold text-slate-900">—</span></p>
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
+              <button type="button" onclick="resetPointageForm()" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm">Annuler</button>
+            </div>
+          </form>
+
+          <!-- Détail de la semaine -->
+          <div class="min-w-0 lg:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto h-fit">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="text-left px-4 py-2.5">Jour</th>
+                  <th class="text-left px-2 py-2.5">Pointage</th>
+                  <th class="text-right px-2 py-2.5">Prévu</th>
+                  <th class="text-right px-4 py-2.5">Presté</th>
+                </tr>
+              </thead>
+              <tbody id="week-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ONGLET 2 : CLIENT (prestations sur place + inventaire) -->
+      <section id="tab-client" class="tab-content space-y-5">
+        <div class="flex flex-wrap justify-between items-end gap-3">
+          <div>
+            <h2 class="text-xl font-black text-navy-900">Prestations chez les clients</h2>
+            <p class="text-xs text-slate-500">Heures sur place, matériel entretenu et pièces remplacées</p>
+          </div>
+          <button onclick="openCatalogue()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
+            <i class="fa-solid fa-list mr-1.5 text-drager-600"></i>Configurer les listes
+          </button>
+        </div>
+
+        <div class="grid lg:grid-cols-5 gap-5">
+          <!-- Formulaire d'intervention -->
+          <form id="form-intervention" onsubmit="saveIntervention(event)" class="min-w-0 lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3 h-fit">
+            <h3 class="font-bold text-slate-800" id="iv-form-title"><i class="fa-solid fa-pen-to-square mr-1.5 text-drager-600"></i>Nouvelle intervention</h3>
+            <input type="hidden" id="iv-id">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Date</label>
+                <input type="date" id="iv-date" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Client</label>
+                <select id="iv-client" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white"></select>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Arrivée</label>
+                <input type="time" id="iv-start" required class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Départ</label>
+                <input type="time" id="iv-end" required class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-600 uppercase">Pause (min)</label>
+                <input type="number" id="iv-pause" min="0" step="5" value="0" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+              </div>
+            </div>
+            <p class="text-sm text-slate-600">Temps sur place : <span id="iv-preview" class="font-bold text-slate-900">—</span></p>
+
+            <div class="border-t pt-3">
+              <div class="flex justify-between items-center">
+                <label class="text-xs font-bold text-slate-600 uppercase">Matériel entretenu</label>
+                <button type="button" onclick="addLine('materiels')" class="text-xs text-drager-700 hover:underline font-semibold"><i class="fa-solid fa-plus mr-1"></i>Ajouter</button>
+              </div>
+              <div id="iv-materiels" class="space-y-2 mt-2"></div>
+            </div>
+
+            <div class="border-t pt-3">
+              <div class="flex justify-between items-center">
+                <label class="text-xs font-bold text-slate-600 uppercase">Pièces remplacées</label>
+                <button type="button" onclick="addLine('pieces')" class="text-xs text-drager-700 hover:underline font-semibold"><i class="fa-solid fa-plus mr-1"></i>Ajouter</button>
+              </div>
+              <div id="iv-pieces" class="space-y-2 mt-2"></div>
+            </div>
+
+            <div class="border-t pt-3">
+              <label class="text-xs font-bold text-slate-600 uppercase">Note (facultatif)</label>
+              <input type="text" id="iv-note" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+            </div>
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
+              <button type="button" onclick="resetInterventionForm()" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm">Annuler</button>
+            </div>
+          </form>
+
+          <!-- Rapport mensuel -->
+          <div id="rapport-print" class="min-w-0 lg:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-5 h-fit">
+            <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+              <div class="flex items-center gap-1">
+                <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
+                <span class="font-bold text-slate-800 min-w-[9rem] text-center" id="month-title">Mois</span>
+                <button onclick="changeMonth(1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="rapport-client" onchange="renderClient()" class="px-3 py-1.5 border rounded-lg text-sm bg-white"></select>
+                <button onclick="window.print()" class="text-sm bg-navy-900 hover:bg-navy-700 text-white px-3 py-1.5 rounded-lg font-semibold">
+                  <i class="fa-solid fa-print mr-1.5"></i>Imprimer / PDF
+                </button>
+              </div>
+            </div>
+
+            <div class="print-only">
+              <h1 class="text-2xl font-black text-slate-900">Inventaire mensuel des prestations</h1>
+              <p class="text-sm text-slate-600" id="print-subtitle"></p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div class="bg-slate-50 rounded-lg p-3 border">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Heures sur place</p>
+                <p class="text-xl font-black text-navy-900" id="rp-heures">0h00</p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3 border">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Appareils entretenus</p>
+                <p class="text-xl font-black text-navy-900" id="rp-materiels">0</p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3 border">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Pièces remplacées</p>
+                <p class="text-xl font-black text-navy-900" id="rp-pieces">0</p>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-bold text-slate-800 mb-2">Interventions</h3>
+              <div class="overflow-x-auto -mx-1 px-1">
+              <table class="w-full text-sm min-w-[30rem] sm:min-w-0">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr><th class="text-left px-2 py-2">Date</th><th class="text-left px-2 py-2">Client</th><th class="text-left px-2 py-2">Horaire</th><th class="text-left px-2 py-2">Détail</th><th class="text-right px-2 py-2">Durée</th><th class="no-print"></th></tr>
                 </thead>
-                <tbody id="dashboard-chantiers-tbody" class="divide-y divide-slate-100"></tbody>
+                <tbody id="rp-interventions" class="divide-y divide-slate-100"></tbody>
               </table>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-5">
+              <div>
+                <h3 class="font-bold text-slate-800 mb-2">Appareils entretenus</h3>
+                <table class="w-full text-sm"><tbody id="rp-materiels-list" class="divide-y divide-slate-100"></tbody></table>
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-800 mb-2">Pièces remplacées</h3>
+                <table class="w-full text-sm"><tbody id="rp-pieces-list" class="divide-y divide-slate-100"></tbody></table>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. AGENDA & RENDEZ-VOUS (CALENDRIER) -->
-      <section id="tab-agenda" class="tab-content space-y-6">
-        <div class="flex justify-between items-center flex-wrap gap-3">
+      <!-- ONGLET 3 : TÂCHES -->
+      <section id="tab-taches" class="tab-content space-y-5">
+        <div class="flex flex-wrap justify-between items-end gap-3">
           <div>
-            <h2 class="text-xl font-black text-slate-800">Agenda & Premières Visites</h2>
-            <p class="text-xs text-slate-500">Planifiez vos visites préalables, métrés et rendez-vous clients</p>
+            <h2 class="text-xl font-black text-navy-900">Mes tâches</h2>
+            <p class="text-xs text-slate-500">Livraisons et choses à faire, jour par jour</p>
           </div>
-          <button onclick="openRdvModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
-            <i class="fa-solid fa-calendar-plus"></i> Fixer une Première Visite
-          </button>
+          <div class="flex gap-2">
+            <button onclick="openCatalogue()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
+              <i class="fa-solid fa-list mr-1.5 text-drager-600"></i>Configurer les listes
+            </button>
+            <button onclick="openTache()" class="text-sm bg-drager-500 hover:bg-drager-600 text-white px-3 py-2 rounded-lg font-bold shadow">
+              <i class="fa-solid fa-plus mr-1.5"></i>Nouvelle tâche
+            </button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-            <div class="flex justify-between items-center">
-              <h3 class="font-bold text-slate-800 text-lg" id="calendar-month-year">Mois Année</h3>
-              <div class="flex gap-1">
-                <button onclick="changeMonth(-1)" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg"><i class="fa-solid fa-chevron-left"></i></button>
-                <button onclick="changeMonth(0)" class="px-3 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">Aujourd'hui</button>
-                <button onclick="changeMonth(1)" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg"><i class="fa-solid fa-chevron-right"></i></button>
+        <div class="grid lg:grid-cols-3 gap-5">
+          <!-- Calendrier -->
+          <div class="min-w-0 lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-2 sm:p-4">
+            <div class="flex items-center justify-between mb-3">
+              <button onclick="changeCalMonth(-1)" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
+              <div class="text-center">
+                <p class="font-bold text-slate-800" id="cal-title">Mois</p>
+                <button onclick="goToToday()" class="text-xs text-drager-600 hover:underline">Aujourd'hui</button>
               </div>
+              <button onclick="changeCalMonth(1)" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
             </div>
-
-            <div class="grid grid-cols-7 gap-1 text-center font-bold text-xs text-slate-400 uppercase py-2 border-b">
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400 uppercase mb-1">
               <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
             </div>
-
-            <div class="grid grid-cols-7 gap-1 text-center text-sm" id="calendar-grid"></div>
+            <div id="cal-grid" class="grid grid-cols-7 gap-1"></div>
           </div>
 
-          <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col space-y-4">
-            <div class="flex justify-between items-center border-b pb-3">
+          <!-- Tâches du jour sélectionné -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 h-fit space-y-3">
+            <div class="flex justify-between items-start gap-2">
               <div>
-                <h3 class="font-bold text-slate-800" id="agenda-selected-date-title">Visites planifiées</h3>
-                <p class="text-xs text-slate-400" id="agenda-selected-date-sub">Cliquez sur un jour du calendrier</p>
+                <h3 class="font-bold text-slate-800" id="day-title">Jour</h3>
+                <p class="text-xs text-slate-500" id="day-sub"></p>
               </div>
-              <button onclick="openRdvModal(null, selectedCalendarDate)" class="text-xs text-amber-600 hover:text-amber-700 font-bold">
-                + Ajouter à cette date
+              <button onclick="openTache(null, window.selectedDay)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">
+                <i class="fa-solid fa-plus mr-1"></i>Ajouter
               </button>
             </div>
-
-            <div class="flex-1 overflow-y-auto space-y-3" id="agenda-day-rdv-list"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. CHANTIERS -->
-      <section id="tab-chantiers" class="tab-content space-y-4">
-        <div class="flex justify-between items-center flex-wrap gap-3">
-          <div>
-            <h2 class="text-xl font-black text-slate-800">Suivi des Chantiers</h2>
-            <p class="text-xs text-slate-500">Planifiez, gérez l'état d'avancement et les budgets</p>
-          </div>
-          <button onclick="openChantierModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
-            <i class="fa-solid fa-plus"></i> Nouveau Chantier
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="chantiers-grid"></div>
-      </section>
-
-      <!-- 4. CLIENTS -->
-      <section id="tab-clients" class="tab-content space-y-4">
-        <div class="flex justify-between items-center flex-wrap gap-3">
-          <div>
-            <h2 class="text-xl font-black text-slate-800">Répertoire Clients</h2>
-            <p class="text-xs text-slate-500">Coordonnées, adresses de chantier et historiques</p>
-          </div>
-          <button onclick="openClientModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
-            <i class="fa-solid fa-user-plus"></i> Nouveau Client
-          </button>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-3 border-b border-slate-100 bg-slate-50">
-            <input type="text" id="client-search" oninput="renderClients()" placeholder="Rechercher par nom, ville, email..." class="w-full sm:w-80 px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-blue-500">
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-xs border-b border-slate-200">
-                <tr>
-                  <th class="px-4 py-3">Nom / Société</th>
-                  <th class="px-4 py-3">Téléphone</th>
-                  <th class="px-4 py-3">Email</th>
-                  <th class="px-4 py-3">Adresse / Chantier</th>
-                  <th class="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="clients-table-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. DEVIS -->
-      <section id="tab-devis" class="tab-content space-y-4">
-        <div class="flex justify-between items-center flex-wrap gap-3">
-          <div>
-            <h2 class="text-xl font-black text-slate-800">Devis & Chiffrage</h2>
-            <p class="text-xs text-slate-500">Créez des propositions tarifaires détaillées avec export PDF / Impression</p>
-          </div>
-          <button onclick="openDevisModal()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-4 py-2 rounded-lg text-sm shadow flex items-center gap-2 transition">
-            <i class="fa-solid fa-file-circle-plus"></i> Créer un Devis
-          </button>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-xs border-b border-slate-200">
-                <tr>
-                  <th class="px-4 py-3">N° Devis</th>
-                  <th class="px-4 py-3">Client</th>
-                  <th class="px-4 py-3">Date</th>
-                  <th class="px-4 py-3 text-right">Total HT</th>
-                  <th class="px-4 py-3 text-right">Total TTC</th>
-                  <th class="px-4 py-3 text-center">Statut</th>
-                  <th class="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="devis-table-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
+            <div id="day-taches" class="space-y-2"></div>
           </div>
         </div>
       </section>
@@ -319,202 +417,144 @@
     </main>
   </div>
 
-  <!-- ZONE D'IMPRESSION DEVIS -->
-  <div id="devis-print-area" class="hidden bg-white p-8 max-w-4xl mx-auto"></div>
-
-  <!-- MODAL: RENDEZ-VOUS / VISITE -->
-  <div id="modal-rdv" class="modal-backdrop">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+  <!-- MODALE LISTES CONFIGURABLES -->
+  <div id="modal-catalogue" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <form onsubmit="saveCatalogue(event)" class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-slate-800" id="rdv-modal-title">Planifier une Visite</h3>
-        <button onclick="closeModals()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <h3 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-list mr-2 text-drager-600"></i>Configurer les listes</h3>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <form id="form-rdv" onsubmit="handleSaveRdv(event)" class="space-y-3">
-        <input type="hidden" id="input-rdv-id">
+      <p class="text-xs text-slate-500">Un élément par ligne. Ces listes apparaissent dans les menus déroulants de l'encodage.</p>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Client concerné *</label>
-          <select id="input-rdv-client" onchange="autoFillRdvAddress()" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500"></select>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-bold text-slate-600 uppercase">Date *</label>
-            <input type="date" id="input-rdv-date" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500">
-          </div>
-          <div>
-            <label class="text-xs font-bold text-slate-600 uppercase">Heure *</label>
-            <input type="time" id="input-rdv-time" required value="09:00" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500">
-          </div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Clients</label>
+          <textarea id="cat-clients" rows="10" placeholder="Client A&#10;Client B" class="w-full px-3 py-2 border rounded-lg text-sm mt-1"></textarea>
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Objet du RDV *</label>
-          <input type="text" id="input-rdv-title" required placeholder="Ex: Première visite & Métré toiture" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500">
+          <label class="text-xs font-bold text-slate-600 uppercase">Matériel</label>
+          <textarea id="cat-materiels" rows="10" placeholder="Chaudière&#10;Pompe à chaleur" class="w-full px-3 py-2 border rounded-lg text-sm mt-1"></textarea>
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Adresse du rendez-vous</label>
-          <input type="text" id="input-rdv-address" placeholder="Ex: Rue de la Station 12, 1000 Bruxelles" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500">
+          <label class="text-xs font-bold text-slate-600 uppercase">Pièces</label>
+          <textarea id="cat-pieces" rows="10" placeholder="Filtre&#10;Joint" class="w-full px-3 py-2 border rounded-lg text-sm mt-1"></textarea>
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Notes & Consignes (code, accès...)</label>
-          <textarea id="input-rdv-notes" rows="2" placeholder="Appeler à l'arrivée, clé chez le voisin..." class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500"></textarea>
+          <label class="text-xs font-bold text-slate-600 uppercase">Produits à livrer</label>
+          <textarea id="cat-produits" rows="10" placeholder="Appareil X&#10;Appareil Y" class="w-full px-3 py-2 border rounded-lg text-sm mt-1"></textarea>
         </div>
-        <div class="flex justify-end gap-2 pt-3 border-t">
-          <button type="button" onclick="closeModals()" class="px-4 py-2 rounded-lg text-slate-600 text-sm hover:bg-slate-100">Annuler</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-sm">Confirmer le RDV</button>
-        </div>
-      </form>
-    </div>
+      </div>
+      <button type="submit" class="w-full bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer les listes</button>
+    </form>
   </div>
 
-  <!-- MODAL: CLIENT -->
-  <div id="modal-client" class="modal-backdrop">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+  <!-- MODALE TÂCHE -->
+  <div id="modal-tache" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <form onsubmit="saveTache(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-slate-800" id="client-modal-title">Nouveau Client</h3>
-        <button onclick="closeModals()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <h3 class="text-lg font-bold text-navy-900" id="tache-modal-title">Nouvelle tâche</h3>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <form id="form-client" onsubmit="handleSaveClient(event)" class="space-y-3">
-        <input type="hidden" id="input-client-id">
+      <input type="hidden" id="tk-id">
+      <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Nom complet ou Entreprise *</label>
-          <input type="text" id="input-client-name" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Téléphone</label>
-          <input type="text" id="input-client-phone" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-blue-500">
+          <label class="text-xs font-bold text-slate-600 uppercase">Date</label>
+          <input type="date" id="tk-date" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Email</label>
-          <input type="email" id="input-client-email" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-blue-500">
+          <label class="text-xs font-bold text-slate-600 uppercase">Heure (facultatif)</label>
+          <input type="time" id="tk-heure" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
         </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Adresse principale</label>
-          <input type="text" id="input-client-address" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Client</label>
+        <select id="tk-client" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white"></select>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Livraison</label>
+        <input type="text" id="tk-lieu" placeholder="Désignation" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        <input type="text" id="tk-lieu-info" placeholder="Infos : adresse, contact sur place, étage, horaires…" class="w-full px-3 py-2 border rounded-lg text-sm mt-2">
+      </div>
+      <div class="border-t pt-3">
+        <div class="flex justify-between items-center">
+          <label class="text-xs font-bold text-slate-600 uppercase">Produits à livrer</label>
+          <button type="button" onclick="addLineTo('tk-produits', 'produits')" class="text-xs text-drager-700 hover:underline font-semibold"><i class="fa-solid fa-plus mr-1"></i>Ajouter</button>
         </div>
-        <div class="flex justify-end gap-2 pt-3 border-t">
-          <button type="button" onclick="closeModals()" class="px-4 py-2 rounded-lg text-slate-600 text-sm hover:bg-slate-100">Annuler</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Enregistrer</button>
-        </div>
-      </form>
-    </div>
+        <div id="tk-produits" class="space-y-2 mt-2"></div>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Remarque (facultatif)</label>
+        <textarea id="tk-note" rows="2" class="w-full px-3 py-2 border rounded-lg text-sm mt-1"></textarea>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-slate-700">
+        <input type="checkbox" id="tk-fait" class="w-4 h-4 accent-emerald-600"> Tâche terminée
+      </label>
+      <div class="flex gap-2 pt-1">
+        <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
+        <button type="button" id="tk-delete" onclick="deleteTache()" class="hidden px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-sm">Supprimer</button>
+      </div>
+    </form>
   </div>
 
-  <!-- MODAL: CHANTIER -->
-  <div id="modal-chantier" class="modal-backdrop">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+  <!-- MODALE PROFIL EMPLOYEUR -->
+  <div id="modal-profil" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <form onsubmit="saveProfil(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-slate-800" id="chantier-modal-title">Nouveau Chantier</h3>
-        <button onclick="closeModals()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <h3 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-user-gear mr-2 text-drager-600"></i>Mon profil employeur</h3>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <form id="form-chantier" onsubmit="handleSaveChantier(event)" class="space-y-3">
-        <input type="hidden" id="input-chantier-id">
+      <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Intitulé du Projet / Chantier *</label>
-          <input type="text" id="input-chantier-name" required placeholder="Ex: Rénovation Salle de bain" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500">
+          <label class="text-xs font-bold text-slate-600 uppercase">Employeur</label>
+          <input type="text" id="pf-employeur" placeholder="Nom de l'employeur" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Client rattaché</label>
-          <select id="input-chantier-client" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500"></select>
+          <label class="text-xs font-bold text-slate-600 uppercase">Fonction</label>
+          <input type="text" id="pf-fonction" placeholder="Ex : technicien" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="col-span-2">
+          <label class="text-xs font-bold text-slate-600 uppercase">Jours de congé par an</label>
+          <input type="number" id="pf-conges" min="0" step="0.5" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+          <p class="text-xs text-slate-400 mt-1">Chaque jour encodé en « Congé » est décompté de ce solde, année par année.</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-slate-600 uppercase mb-2">Heures prévues par jour</p>
+        <div class="grid grid-cols-7 gap-1.5" id="pf-days"></div>
+        <p class="text-sm text-slate-600 mt-2">Total hebdomadaire : <span id="pf-total" class="font-bold text-slate-900">0h00</span></p>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-slate-600 uppercase mb-2">Valeurs par défaut du pointage</p>
+        <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="text-xs font-bold text-slate-600 uppercase">Statut</label>
-            <select id="input-chantier-status" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500">
-              <option value="A_Venir">🗓️ À venir</option>
-              <option value="En_Cours" selected>🔨 En cours</option>
-              <option value="Termine">✅ Terminé</option>
-              <option value="Bloque">⏸️ En pause</option>
-            </select>
+            <label class="text-xs text-slate-500">Début</label>
+            <input type="time" id="pf-start" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
           </div>
           <div>
-            <label class="text-xs font-bold text-slate-600 uppercase">Budget Estimé (€)</label>
-            <input type="number" id="input-chantier-budget" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500">
+            <label class="text-xs text-slate-500">Fin</label>
+            <input type="time" id="pf-end" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
+          </div>
+          <div>
+            <label class="text-xs text-slate-500">Pause (min)</label>
+            <input type="number" id="pf-pause" min="0" step="5" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
           </div>
         </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Notes & Journal de bord</label>
-          <textarea id="input-chantier-notes" rows="3" placeholder="Fournitures à prévoir..." class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-amber-500"></textarea>
-        </div>
-        <div class="flex justify-end gap-2 pt-3 border-t">
-          <button type="button" onclick="closeModals()" class="px-4 py-2 rounded-lg text-slate-600 text-sm hover:bg-slate-100">Annuler</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-sm">Enregistrer</button>
-        </div>
-      </form>
-    </div>
+      </div>
+
+      <button type="submit" class="w-full bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer le profil</button>
+    </form>
   </div>
 
-  <!-- MODAL: DEVIS -->
-  <div id="modal-devis" class="modal-backdrop overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 my-8">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-slate-800">Éditeur de Devis</h3>
-        <button onclick="closeModals()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <form id="form-devis" onsubmit="handleSaveDevis(event)" class="space-y-4">
-        <input type="hidden" id="input-devis-id">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="text-xs font-bold text-slate-600 uppercase">Numéro *</label>
-            <input type="text" id="input-devis-number" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-purple-500">
-          </div>
-          <div>
-            <label class="text-xs font-bold text-slate-600 uppercase">Client</label>
-            <select id="input-devis-client" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-purple-500"></select>
-          </div>
-          <div>
-            <label class="text-xs font-bold text-slate-600 uppercase">Date *</label>
-            <input type="date" id="input-devis-date" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-purple-500">
-          </div>
-        </div>
-
-        <div>
-          <label class="text-xs font-bold text-slate-600 uppercase">Statut</label>
-          <select id="input-devis-status" class="w-full sm:w-1/3 px-3 py-2 border rounded-lg text-sm mt-1 focus:ring-2 focus:ring-purple-500">
-            <option value="Brouillon">Brouillon</option>
-            <option value="Envoye">Envoyé</option>
-            <option value="Accepte">Accepté (Validé)</option>
-            <option value="Refuse">Refusé</option>
-          </select>
-        </div>
-
-        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
-          <div class="flex justify-between items-center">
-            <span class="font-bold text-xs uppercase text-slate-600 tracking-wider">Lignes de Prestations / Matériaux</span>
-            <button type="button" onclick="addDevisLineItem()" class="text-xs bg-purple-100 hover:bg-purple-200 text-purple-700 font-bold px-3 py-1 rounded-md">
-              <i class="fa-solid fa-plus mr-1"></i>Ajouter une ligne
-            </button>
-          </div>
-          <div id="devis-lines-container" class="space-y-2"></div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-3 border-t">
-          <button type="button" onclick="closeModals()" class="px-4 py-2 rounded-lg text-slate-600 text-sm hover:bg-slate-100">Annuler</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm">Sauvegarder le devis</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- SCRIPT FIREBASE & LOGIQUE DE L'APPLICATION -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { 
-      getAuth, 
-      onAuthStateChanged, 
-      signInWithEmailAndPassword, 
-      createUserWithEmailAndPassword, 
-      signOut 
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { 
-      getFirestore, 
-      collection, 
-      doc, 
-      setDoc, 
-      deleteDoc, 
-      onSnapshot, 
-      writeBatch 
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+             collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // Configuration Firebase svh-suivi
+    // Configuration Firebase svh-suivi (inchangée)
     const firebaseConfig = {
       apiKey: "AIzaSyDfgbpgE236QWrpYezAS1fc4O-Wc8lkKds",
       authDomain: "svh-suivi.firebaseapp.com",
@@ -527,795 +567,844 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    // Cache local : l'appli fonctionne sans réseau et se resynchronise toute seule
+    const db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+
+    // --- Indicateur de synchronisation (point dans l'entête) ---
+    const pending = {};
+    function updateSyncStatus() {
+      const el = document.getElementById('sync-status');
+      if (!el) return;
+      const waiting = Object.values(pending).some(Boolean);
+      const [color, label] = !navigator.onLine
+        ? ['text-drager-300', 'Hors ligne : vos modifications seront envoyées au retour du réseau']
+        : waiting ? ['text-yellow-300', 'Synchronisation en cours…'] : ['text-emerald-400', 'Synchronisé'];
+      el.title = label;
+      el.innerHTML = `<i class="fa-solid fa-circle text-[8px] ${color}"></i>` +
+        (!navigator.onLine ? '<span class="ml-1 hidden sm:inline">Hors ligne</span>' : '');
+    }
+    window.addEventListener('online', updateSyncStatus);
+    window.addEventListener('offline', updateSyncStatus);
+
+    // Collections Firestore (sous users/{uid}/...)
+    //  - prestations  : journées de travail, pauses, congés   (onglet 1)
+    //  - interventions: passages chez les clients, avec matériel et pièces (onglet 2)
+    //  - taches       : liste de tâches                        (onglet 3)
+    // + documents uniques : settings/profil et settings/catalogue
+    const COLLECTIONS = ['prestations', 'interventions', 'taches'];
 
     let currentUser = null;
     let unsubscribers = [];
+    const emptyStore = () => Object.fromEntries(COLLECTIONS.map(c => [c, []]));
+    window.store = emptyStore();
 
-    // Base de données locale synchronisée en temps réel
-    window.store = {
-      clients: [],
-      chantiers: [],
-      devis: [],
-      rdvs: []
-    };
+    // Chaque onglet enregistre ici sa fonction d'affichage
+    window.renderers = {};
+    function renderAllViews() {
+      Object.values(window.renderers).forEach(fn => fn());
+    }
 
-    // --- GESTION DE L'AUTHENTIFICATION ---
+    // --- AUTHENTIFICATION ---
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
-      const authScreen = document.getElementById('auth-screen');
-      const mainApp = document.getElementById('main-app');
-
       unsubscribers.forEach(unsub => unsub());
       unsubscribers = [];
+      const authScreen = document.getElementById('auth-screen');
+      const mainApp = document.getElementById('main-app');
 
       if (user) {
         authScreen.classList.add('hidden');
         mainApp.classList.remove('hidden');
         mainApp.classList.add('flex');
         document.getElementById('user-display').textContent = user.email;
-
-        // Démarrer l'écoute temps réel des collections de l'utilisateur
         setupRealtimeSync(user.uid);
       } else {
         authScreen.classList.remove('hidden');
         mainApp.classList.add('hidden');
         mainApp.classList.remove('flex');
-        window.store = { clients: [], chantiers: [], devis: [], rdvs: [] };
+        window.store = emptyStore();
         renderAllViews();
       }
     });
 
+    function showAuthError(msg) {
+      const errEl = document.getElementById('auth-error');
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+
     window.handleAuth = async function(e) {
       e.preventDefault();
-      const email = document.getElementById('auth-email').value;
-      const pass = document.getElementById('auth-password').value;
-      const errEl = document.getElementById('auth-error');
-      errEl.classList.add('hidden');
-
+      document.getElementById('auth-error').classList.add('hidden');
       try {
-        await signInWithEmailAndPassword(auth, email, pass);
+        await signInWithEmailAndPassword(auth,
+          document.getElementById('auth-email').value,
+          document.getElementById('auth-password').value);
       } catch (err) {
-        errEl.textContent = "Erreur de connexion : " + err.message;
-        errEl.classList.remove('hidden');
+        showAuthError("Erreur de connexion : " + err.message);
       }
     };
 
     window.handleSignUp = async function() {
       const email = document.getElementById('auth-email').value;
       const pass = document.getElementById('auth-password').value;
-      const errEl = document.getElementById('auth-error');
-      errEl.classList.add('hidden');
-
-      if (!email || !pass) {
-        errEl.textContent = "Veuillez renseigner un email et un mot de passe.";
-        errEl.classList.remove('hidden');
-        return;
-      }
-
+      document.getElementById('auth-error').classList.add('hidden');
+      if (!email || !pass) return showAuthError("Veuillez renseigner un email et un mot de passe.");
       try {
         await createUserWithEmailAndPassword(auth, email, pass);
       } catch (err) {
-        errEl.textContent = "Erreur lors de l'inscription : " + err.message;
-        errEl.classList.remove('hidden');
+        showAuthError("Erreur lors de l'inscription : " + err.message);
       }
     };
 
-    window.handleSignOut = function() {
-      signOut(auth);
-    };
+    window.handleSignOut = () => signOut(auth);
 
-    // --- SYNCHRONISATION EN TEMPS RÉEL (FIRESTORE) ---
+    // --- SYNCHRONISATION TEMPS RÉEL ---
     function setupRealtimeSync(uid) {
-      const collections = ['clients', 'chantiers', 'devis', 'rdvs'];
-
-      collections.forEach(colName => {
-        const q = collection(db, 'users', uid, colName);
-        const unsub = onSnapshot(q, (snapshot) => {
-          const items = [];
-          snapshot.forEach(docSnap => {
-            items.push({ id: docSnap.id, ...docSnap.data() });
-          });
-          window.store[colName] = items;
+      COLLECTIONS.forEach(colName => {
+        const unsub = onSnapshot(collection(db, 'users', uid, colName), { includeMetadataChanges: true }, (snapshot) => {
+          pending[colName] = snapshot.metadata.hasPendingWrites;
+          updateSyncStatus();
+          window.store[colName] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
           renderAllViews();
-        }, (error) => {
-          console.error(`Erreur d'écoute sur ${colName}:`, error);
-        });
-
+        }, (error) => console.error(`Erreur d'écoute sur ${colName}:`, error));
         unsubscribers.push(unsub);
       });
+      // Profil employeur : document unique users/{uid}/settings/profil
+      unsubscribers.push(onSnapshot(doc(db, 'users', uid, 'settings', 'profil'), (snap) => {
+        window.profil = snap.exists() ? { ...DEFAULT_PROFIL, ...snap.data() } : { ...DEFAULT_PROFIL };
+        renderAllViews();
+      }, (error) => console.error("Erreur d'écoute sur le profil:", error)));
+      // Listes configurables : settings/catalogue
+      unsubscribers.push(onSnapshot(doc(db, 'users', uid, 'settings', 'catalogue'), (snap) => {
+        window.catalogue = { clients: [], materiels: [], pieces: [], produits: [], ...(snap.exists() ? snap.data() : {}) };
+        refreshSelects();
+        renderAllViews();
+      }, (error) => console.error("Erreur d'écoute sur les listes:", error)));
     }
 
-    function renderAllViews() {
-      updateDashboard();
-      renderAgendaView();
-      renderChantiers();
-      renderClients();
-      renderDevis();
-    }
+    // --- OUTILS DE DONNÉES (utilisés par les onglets) ---
+    window.newId = (prefix) => prefix + '_' + Date.now() + Math.random().toString(36).slice(2, 6);
 
-    // --- FONCTIONS CLOUD PERSISTANTES ---
     window.dbSaveItem = async function(collectionName, item) {
       if (!currentUser) return;
-      try {
-        const itemRef = doc(db, 'users', currentUser.uid, collectionName, item.id);
-        const dataToSave = { ...item };
-        delete dataToSave.id;
-        await setDoc(itemRef, dataToSave);
-      } catch (e) {
+      const data = { ...item };
+      delete data.id;
+      setDoc(doc(db, 'users', currentUser.uid, collectionName, item.id), data).catch(e => {
         console.error("Erreur sauvegarde Firestore :", e);
         alert("Erreur lors de l'enregistrement sur le serveur.");
-      }
+      });
     };
 
     window.dbDeleteItem = async function(collectionName, itemId) {
       if (!currentUser) return;
-      try {
-        await deleteDoc(doc(db, 'users', currentUser.uid, collectionName, itemId));
-      } catch (e) {
+      deleteDoc(doc(db, 'users', currentUser.uid, collectionName, itemId)).catch(e => {
         console.error("Erreur suppression Firestore :", e);
         alert("Erreur lors de la suppression sur le serveur.");
-      }
+      });
     };
 
-    // --- NAVIGATION ONGLETS ---
+    // --- NAVIGATION ---
+    const ACTIVE = ['bg-drager-500', 'text-white', 'font-semibold', 'shadow'];
+    const INACTIVE = ['text-blue-100', 'hover:text-white', 'hover:bg-navy-700'];
+
     window.switchTab = function(tabName) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      const target = document.getElementById('tab-' + tabName);
-      if (target) target.classList.add('active');
-
+      document.getElementById('tab-' + tabName)?.classList.add('active');
       document.querySelectorAll('.nav-tab').forEach(btn => {
-        btn.classList.remove('bg-amber-500', 'text-slate-900', 'font-semibold', 'shadow');
-        btn.classList.add('text-slate-300');
+        const on = btn.id === 'btn-tab-' + tabName;
+        btn.classList.remove(...(on ? INACTIVE : ACTIVE));
+        btn.classList.add(...(on ? ACTIVE : INACTIVE));
       });
-
-      const activeBtn = document.getElementById('btn-tab-' + tabName);
-      if (activeBtn) {
-        activeBtn.classList.add('bg-amber-500', 'text-slate-900', 'font-semibold', 'shadow');
-        activeBtn.classList.remove('text-slate-300');
-      }
-
-      if (tabName === 'dashboard') updateDashboard();
-      if (tabName === 'agenda') renderAgendaView();
-      if (tabName === 'chantiers') renderChantiers();
-      if (tabName === 'clients') renderClients();
-      if (tabName === 'devis') renderDevis();
+      try { localStorage.setItem('svh-tab', tabName); } catch (e) {}
+      window.renderers[tabName]?.();
     };
+
+    let startTab = 'prestations';
+    try { startTab = localStorage.getItem('svh-tab') || startTab; } catch (e) {}
+    window.switchTab(startTab);
 
     // --- MODALES ---
-    window.openModal = function(id) {
-      document.getElementById(id).classList.add('active');
+    window.openModal = (id) => document.getElementById(id).classList.add('active');
+    window.closeModals = () => document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('active'));
+
+    // =====================================================================
+    // ONGLET 1 : MES HEURES
+    // =====================================================================
+    const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+    const TYPES = {
+      travail: { label: 'Travail',      cls: 'bg-emerald-100 text-emerald-800' },
+      conge:   { label: 'Congé',        cls: 'bg-sky-100 text-sky-800' },
+      maladie: { label: 'Maladie',      cls: 'bg-rose-100 text-rose-800' },
+      ferie:   { label: 'Jour férié',   cls: 'bg-violet-100 text-violet-800' },
+      recup:   { label: 'Récupération', cls: 'bg-slate-200 text-slate-700' }
     };
+    const CREDITED_TYPES = ['conge', 'maladie', 'ferie']; // comptent comme heures prévues du jour
 
-    window.closeModals = function() {
-      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('active'));
+    // Profil par défaut : 38h/semaine (7h36 du lundi au vendredi)
+    const DEFAULT_PROFIL = {
+      employeur: '', fonction: '',
+      congesAnnuels: 20,
+      joursMinutes: [456, 456, 456, 456, 456, 0, 0],
+      debutDefaut: '08:00', finDefaut: '16:06', pauseDefaut: 30
     };
-
-    // --- CALENDRIER & AGENDA ---
-    window.currentCalendarDate = new Date();
-    window.selectedCalendarDate = new Date().toISOString().split('T')[0];
-    const monthNames = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
-
-    window.changeMonth = function(direction) {
-      if (direction === 0) {
-        window.currentCalendarDate = new Date();
-      } else {
-        window.currentCalendarDate.setMonth(window.currentCalendarDate.getMonth() + direction);
-      }
-      renderAgendaView();
-    };
-
-    window.renderAgendaView = function() {
-      const year = window.currentCalendarDate.getFullYear();
-      const month = window.currentCalendarDate.getMonth();
-
-      document.getElementById('calendar-month-year').innerText = `${monthNames[month]} ${year}`;
-
-      const grid = document.getElementById('calendar-grid');
-      grid.innerHTML = '';
-
-      const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7;
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-      for (let i = 0; i < firstDayIndex; i++) {
-        const emptyCell = document.createElement('div');
-        emptyCell.className = 'py-3 text-slate-300';
-        grid.appendChild(emptyCell);
-      }
-
-      const todayStr = new Date().toISOString().split('T')[0];
-
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const hasRdv = (window.store.rdvs || []).some(r => r.date === dateStr);
-        const isSelected = window.selectedCalendarDate === dateStr;
-        const isToday = todayStr === dateStr;
-
-        const dayBtn = document.createElement('button');
-        dayBtn.type = 'button';
-        dayBtn.className = `calendar-day py-3 rounded-lg flex flex-col items-center justify-center transition relative hover:bg-amber-100 ${
-          isSelected ? 'selected' : (isToday ? 'border border-amber-500 font-bold text-amber-600 bg-amber-50/50' : 'text-slate-700')
-        } ${hasRdv ? 'has-rdv' : ''}`;
-
-        dayBtn.innerHTML = `<span>${d}</span>`;
-        dayBtn.onclick = () => {
-          window.selectedCalendarDate = dateStr;
-          renderAgendaView();
-        };
-
-        grid.appendChild(dayBtn);
-      }
-
-      renderDayRdvList();
-    };
-
-    window.renderDayRdvList = function() {
-      const list = document.getElementById('agenda-day-rdv-list');
-      const title = document.getElementById('agenda-selected-date-title');
-      const sub = document.getElementById('agenda-selected-date-sub');
-
-      const [y, m, d] = window.selectedCalendarDate.split('-');
-      const formattedDate = `${d} ${monthNames[parseInt(m) - 1]} ${y}`;
-      title.innerText = `Visites du ${formattedDate}`;
-
-      const dayRdvs = (window.store.rdvs || []).filter(r => r.date === window.selectedCalendarDate).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-      sub.innerText = `${dayRdvs.length} rendez-vous planifié(s)`;
-
-      list.innerHTML = '';
-      if (dayRdvs.length === 0) {
-        list.innerHTML = `
-          <div class="py-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
-            <i class="fa-regular fa-calendar text-2xl text-slate-300 mb-1"></i>
-            <p class="text-xs text-slate-500">Aucune visite prévue pour cette date.</p>
-          </div>`;
-        return;
-      }
-
-      dayRdvs.forEach(rdv => {
-        const client = window.store.clients.find(c => c.id === rdv.clientId);
-        const mapsUrl = rdv.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rdv.address)}` : null;
-
-        const card = document.createElement('div');
-        card.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white transition space-y-2 shadow-sm';
-        card.innerHTML = `
-          <div class="flex justify-between items-start">
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-amber-100 text-amber-900 rounded font-bold text-xs">
-              <i class="fa-regular fa-clock"></i> ${rdv.time || '09:00'}
-            </span>
-            <div class="flex gap-1.5 text-xs">
-              <button onclick="editRdv('${rdv.id}')" class="text-slate-400 hover:text-amber-600 p-1"><i class="fa-solid fa-pen"></i></button>
-              <button onclick="deleteRdv('${rdv.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>
-          <div>
-            <h4 class="font-bold text-slate-900 text-sm">${rdv.title}</h4>
-            <p class="text-xs text-slate-600 font-medium"><i class="fa-solid fa-user mr-1 text-slate-400"></i>${client ? client.name : 'Client non renseigné'}</p>
-            ${rdv.address ? `<p class="text-xs text-slate-500 mt-1"><i class="fa-solid fa-location-dot mr-1 text-amber-500"></i>${rdv.address}</p>` : ''}
-            ${rdv.notes ? `<p class="text-xs text-slate-500 italic mt-1 bg-white p-2 rounded border border-slate-100">${rdv.notes}</p>` : ''}
-          </div>
-          <div class="flex gap-2 pt-1">
-            ${client && client.phone ? `<a href="tel:${client.phone}" class="text-[11px] bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-md font-semibold"><i class="fa-solid fa-phone mr-1"></i>Appeler</a>` : ''}
-            ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" class="text-[11px] bg-blue-50 hover:bg-blue-100 text-blue-700 px-2.5 py-1 rounded-md font-semibold"><i class="fa-solid fa-map-location-dot mr-1"></i>Itinéraire GPS</a>` : ''}
-          </div>
-        `;
-        list.appendChild(card);
-      });
-    };
-
-    window.openRdvModal = function(rdv = null, prefillDate = null) {
-      document.getElementById('form-rdv').reset();
-      const select = document.getElementById('input-rdv-client');
-      select.innerHTML = '<option value="">-- Sélectionner un client --</option>' + 
-        window.store.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-
-      document.getElementById('input-rdv-id').value = rdv ? rdv.id : '';
-      document.getElementById('input-rdv-client').value = rdv ? rdv.clientId : '';
-      document.getElementById('input-rdv-date').value = rdv ? rdv.date : (prefillDate || window.selectedCalendarDate || new Date().toISOString().split('T')[0]);
-      document.getElementById('input-rdv-time').value = rdv ? rdv.time : '09:00';
-      document.getElementById('input-rdv-title').value = rdv ? rdv.title : 'Première visite / Devis & Métré';
-      document.getElementById('input-rdv-address').value = rdv ? rdv.address || '' : '';
-      document.getElementById('input-rdv-notes').value = rdv ? rdv.notes || '' : '';
-      document.getElementById('rdv-modal-title').innerText = rdv ? 'Modifier le RDV' : 'Planifier une Première Visite';
-      openModal('modal-rdv');
-    };
-
-    window.autoFillRdvAddress = function() {
-      const clientId = document.getElementById('input-rdv-client').value;
-      const client = window.store.clients.find(c => c.id === clientId);
-      const addressInput = document.getElementById('input-rdv-address');
-      if (client && client.address && !addressInput.value) {
-        addressInput.value = client.address;
-      }
-    };
-
-    window.handleSaveRdv = async function(e) {
-      e.preventDefault();
-      const id = document.getElementById('input-rdv-id').value;
-      const data = {
-        id: id || 'rdv_' + Date.now(),
-        clientId: document.getElementById('input-rdv-client').value,
-        date: document.getElementById('input-rdv-date').value,
-        time: document.getElementById('input-rdv-time').value,
-        title: document.getElementById('input-rdv-title').value.trim(),
-        address: document.getElementById('input-rdv-address').value.trim(),
-        notes: document.getElementById('input-rdv-notes').value.trim()
-      };
-
-      await window.dbSaveItem('rdvs', data);
-      window.selectedCalendarDate = data.date;
-      window.currentCalendarDate = new Date(data.date);
-      closeModals();
-    };
-
-    window.editRdv = function(id) {
-      const rdv = window.store.rdvs.find(r => r.id === id);
-      if (rdv) openRdvModal(rdv);
-    };
-
-    window.deleteRdv = async function(id) {
-      if (confirm('Annuler et supprimer ce rendez-vous ?')) {
-        await window.dbDeleteItem('rdvs', id);
-      }
-    };
-
-    // --- CHANTIERS ---
-    window.renderChantiers = function() {
-      const container = document.getElementById('chantiers-grid');
-      container.innerHTML = '';
-
-      if (window.store.chantiers.length === 0) {
-        container.innerHTML = `
-          <div class="col-span-full py-12 text-center bg-white rounded-xl border border-dashed border-slate-300 p-8">
-            <i class="fa-solid fa-helmet-safety text-4xl text-slate-300 mb-2"></i>
-            <p class="text-slate-500 font-medium">Aucun chantier créé.</p>
-            <button onclick="openChantierModal()" class="mt-3 text-xs bg-amber-500 font-bold text-slate-900 px-3 py-2 rounded-lg">
-              Créer mon premier chantier
-            </button>
-          </div>`;
-        return;
-      }
-
-      const statusMap = {
-        'A_Venir': { label: 'À venir', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
-        'En_Cours': { label: 'En cours', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
-        'Termine': { label: 'Terminé', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
-        'Bloque': { label: 'En pause', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
-      };
-
-      window.store.chantiers.forEach(ch => {
-        const client = window.store.clients.find(c => c.id === ch.clientId);
-        const st = statusMap[ch.status] || statusMap['En_Cours'];
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition';
-        card.innerHTML = `
-          <div class="space-y-3">
-            <div class="flex justify-between items-start gap-2">
-              <h3 class="font-bold text-slate-900 text-base leading-tight">${ch.name}</h3>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.cls}">${st.label}</span>
-            </div>
-            <div class="text-xs text-slate-500 flex items-center gap-1.5">
-              <i class="fa-solid fa-user"></i>
-              <span>${client ? client.name : '<em class="text-slate-400">Aucun client lié</em>'}</span>
-            </div>
-            <p class="text-xs bg-slate-50 p-3 rounded-lg text-slate-600 whitespace-pre-line border border-slate-100">${ch.notes || 'Aucune note.'}</p>
-          </div>
-          <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center">
-            <span class="text-sm font-black text-slate-800">${ch.budget ? parseFloat(ch.budget).toFixed(2) + ' €' : 'Budget non défini'}</span>
-            <div class="flex gap-2">
-              <button onclick="editChantier('${ch.id}')" class="text-slate-400 hover:text-amber-600 p-1"><i class="fa-solid fa-pen"></i></button>
-              <button onclick="deleteChantier('${ch.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    };
-
-    window.openChantierModal = function(item = null) {
-      document.getElementById('form-chantier').reset();
-      const select = document.getElementById('input-chantier-client');
-      select.innerHTML = '<option value="">-- Aucun client lié --</option>' + 
-        window.store.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-
-      document.getElementById('input-chantier-id').value = item ? item.id : '';
-      document.getElementById('input-chantier-name').value = item ? item.name : '';
-      document.getElementById('input-chantier-client').value = item ? (item.clientId || '') : '';
-      document.getElementById('input-chantier-status').value = item ? item.status : 'En_Cours';
-      document.getElementById('input-chantier-budget').value = item ? item.budget || '' : '';
-      document.getElementById('input-chantier-notes').value = item ? item.notes || '' : '';
-      document.getElementById('chantier-modal-title').innerText = item ? 'Modifier le chantier' : 'Nouveau Chantier';
-      openModal('modal-chantier');
-    };
-
-    window.handleSaveChantier = async function(e) {
-      e.preventDefault();
-      const id = document.getElementById('input-chantier-id').value;
-      const data = {
-        id: id || 'ch_' + Date.now(),
-        name: document.getElementById('input-chantier-name').value.trim(),
-        clientId: document.getElementById('input-chantier-client').value || null,
-        status: document.getElementById('input-chantier-status').value,
-        budget: document.getElementById('input-chantier-budget').value,
-        notes: document.getElementById('input-chantier-notes').value.trim()
-      };
-
-      await window.dbSaveItem('chantiers', data);
-      closeModals();
-    };
-
-    window.editChantier = function(id) {
-      const item = window.store.chantiers.find(c => c.id === id);
-      if (item) openChantierModal(item);
-    };
-
-    window.deleteChantier = async function(id) {
-      if (confirm('Supprimer définitivement ce chantier ?')) {
-        await window.dbDeleteItem('chantiers', id);
-      }
-    };
-
-    // --- CLIENTS ---
-    window.renderClients = function() {
-      const q = (document.getElementById('client-search')?.value || '').toLowerCase();
-      const tbody = document.getElementById('clients-table-tbody');
-      tbody.innerHTML = '';
-
-      const list = window.store.clients.filter(c => 
-        (c.name || '').toLowerCase().includes(q) || 
-        (c.address && c.address.toLowerCase().includes(q)) || 
-        (c.email && c.email.toLowerCase().includes(q))
-      );
-
-      if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Aucun client trouvé.</td></tr>`;
-        return;
-      }
-
-      list.forEach(c => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50';
-        tr.innerHTML = `
-          <td class="px-4 py-3 font-bold text-slate-800">${c.name}</td>
-          <td class="px-4 py-3 text-slate-600">${c.phone || '-'}</td>
-          <td class="px-4 py-3 text-slate-600">${c.email || '-'}</td>
-          <td class="px-4 py-3 text-slate-600">${c.address || '-'}</td>
-          <td class="px-4 py-3 text-right space-x-2">
-            <button onclick="openRdvModal(null, null); document.getElementById('input-rdv-client').value='${c.id}'; autoFillRdvAddress();" title="Prendre RDV" class="text-amber-600 hover:text-amber-800"><i class="fa-regular fa-calendar-plus"></i></button>
-            <button onclick="editClient('${c.id}')" title="Modifier" class="text-blue-600 hover:text-blue-800"><i class="fa-solid fa-pen"></i></button>
-            <button onclick="deleteClient('${c.id}')" title="Supprimer" class="text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash"></i></button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    };
-
-    window.openClientModal = function(client = null) {
-      document.getElementById('form-client').reset();
-      document.getElementById('input-client-id').value = client ? client.id : '';
-      document.getElementById('input-client-name').value = client ? client.name : '';
-      document.getElementById('input-client-phone').value = client ? client.phone || '' : '';
-      document.getElementById('input-client-email').value = client ? client.email || '' : '';
-      document.getElementById('input-client-address').value = client ? client.address || '' : '';
-      document.getElementById('client-modal-title').innerText = client ? 'Modifier le client' : 'Nouveau Client';
-      openModal('modal-client');
-    };
-
-    window.handleSaveClient = async function(e) {
-      e.preventDefault();
-      const id = document.getElementById('input-client-id').value;
-      const data = {
-        id: id || 'cli_' + Date.now(),
-        name: document.getElementById('input-client-name').value.trim(),
-        phone: document.getElementById('input-client-phone').value.trim(),
-        email: document.getElementById('input-client-email').value.trim(),
-        address: document.getElementById('input-client-address').value.trim()
-      };
-
-      await window.dbSaveItem('clients', data);
-      closeModals();
-    };
-
-    window.editClient = function(id) {
-      const item = window.store.clients.find(c => c.id === id);
-      if (item) openClientModal(item);
-    };
-
-    window.deleteClient = async function(id) {
-      if (confirm('Supprimer ce client ?')) {
-        await window.dbDeleteItem('clients', id);
-      }
-    };
-
-    // --- DEVIS ---
-    window.renderDevis = function() {
-      const tbody = document.getElementById('devis-table-tbody');
-      tbody.innerHTML = '';
-
-      if (window.store.devis.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Aucun devis créé.</td></tr>`;
-        return;
-      }
-
-      const stMap = {
-        'Brouillon': 'bg-slate-100 text-slate-700',
-        'Envoye': 'bg-blue-100 text-blue-800 font-semibold',
-        'Accepte': 'bg-emerald-100 text-emerald-800 font-semibold',
-        'Refuse': 'bg-rose-100 text-rose-800 font-semibold'
-      };
-
-      window.store.devis.forEach(d => {
-        const client = window.store.clients.find(c => c.id === d.clientId);
-        let totalHT = 0;
-        let totalTTC = 0;
-        (d.lines || []).forEach(l => {
-          const ht = (l.qty || 0) * (l.price || 0);
-          totalHT += ht;
-          totalTTC += ht * (1 + ((l.tva || 0) / 100));
-        });
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50';
-        tr.innerHTML = `
-          <td class="px-4 py-3 font-bold text-slate-800">${d.number}</td>
-          <td class="px-4 py-3 text-slate-600">${client ? client.name : '<span class="text-slate-400">-</span>'}</td>
-          <td class="px-4 py-3 text-slate-600">${d.date}</td>
-          <td class="px-4 py-3 text-right font-medium text-slate-700">${totalHT.toFixed(2)} €</td>
-          <td class="px-4 py-3 text-right font-black text-slate-900">${totalTTC.toFixed(2)} €</td>
-          <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded text-xs ${stMap[d.status] || ''}">${d.status}</span></td>
-          <td class="px-4 py-3 text-right space-x-2">
-            <button onclick="printDevis('${d.id}')" title="Imprimer / PDF" class="text-purple-600 hover:text-purple-800"><i class="fa-solid fa-print"></i></button>
-            <button onclick="deleteDevis('${d.id}')" title="Supprimer" class="text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash"></i></button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    };
-
-    window.addDevisLineItem = function(desc = '', qty = 1, price = 0, tva = 20) {
-      const container = document.getElementById('devis-lines-container');
-      const div = document.createElement('div');
-      div.className = 'devis-line-row grid grid-cols-12 gap-2 items-center';
-      div.innerHTML = `
-        <input type="text" placeholder="Désignation" value="${desc}" class="col-span-5 px-3 py-1.5 border rounded-lg text-sm line-desc" required>
-        <input type="number" placeholder="Qté" value="${qty}" min="0.1" step="any" class="col-span-2 px-3 py-1.5 border rounded-lg text-sm line-qty" required>
-        <input type="number" placeholder="Prix HT" value="${price}" min="0" step="0.01" class="col-span-2 px-3 py-1.5 border rounded-lg text-sm line-price" required>
-        <select class="col-span-2 px-2 py-1.5 border rounded-lg text-sm line-tva">
-          <option value="20" ${tva == 20 ? 'selected' : ''}>20%</option>
-          <option value="10" ${tva == 10 ? 'selected' : ''}>10%</option>
-          <option value="6" ${tva == 6 ? 'selected' : ''}>6%</option>
-          <option value="0" ${tva == 0 ? 'selected' : ''}>0%</option>
-        </select>
-        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-rose-500 hover:text-rose-700 text-center"><i class="fa-solid fa-trash"></i></button>
-      `;
-      container.appendChild(div);
-    };
-
-    window.openDevisModal = function() {
-      document.getElementById('form-devis').reset();
-      const select = document.getElementById('input-devis-client');
-      select.innerHTML = '<option value="">-- Sélectionner un client --</option>' + 
-        window.store.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-
-      document.getElementById('input-devis-id').value = '';
-      document.getElementById('input-devis-number').value = 'DEV-' + new Date().getFullYear() + '-' + String(window.store.devis.length + 1).padStart(3, '0');
-      document.getElementById('input-devis-date').value = new Date().toISOString().split('T')[0];
-      document.getElementById('devis-lines-container').innerHTML = '';
-      addDevisLineItem('Main d\'œuvre & Déplacement', 1, 150, 20);
-      openModal('modal-devis');
-    };
-
-    window.handleSaveDevis = async function(e) {
-      e.preventDefault();
-      const lineRows = document.querySelectorAll('#devis-lines-container .devis-line-row');
-      const lines = Array.from(lineRows).map(row => ({
-        desc: row.querySelector('.line-desc').value.trim(),
-        qty: parseFloat(row.querySelector('.line-qty').value) || 0,
-        price: parseFloat(row.querySelector('.line-price').value) || 0,
-        tva: parseFloat(row.querySelector('.line-tva').value) || 0
-      }));
-
-      const data = {
-        id: 'dev_' + Date.now(),
-        number: document.getElementById('input-devis-number').value.trim(),
-        clientId: document.getElementById('input-devis-client').value || null,
-        date: document.getElementById('input-devis-date').value,
-        status: document.getElementById('input-devis-status').value,
-        lines: lines
-      };
-
-      await window.dbSaveItem('devis', data);
-      closeModals();
-    };
-
-    window.deleteDevis = async function(id) {
-      if (confirm('Supprimer ce devis ?')) {
-        await window.dbDeleteItem('devis', id);
-      }
-    };
-
-    window.printDevis = function(id) {
-      const d = window.store.devis.find(item => item.id === id);
-      if (!d) return;
-      const client = window.store.clients.find(c => c.id === d.clientId) || { name: 'Client Divers', address: '', phone: '', email: '' };
-
-      let totalHT = 0;
-      let totalTVA = 0;
-
-      const linesHtml = (d.lines || []).map(l => {
-        const ht = l.qty * l.price;
-        const tva = ht * (l.tva / 100);
-        totalHT += ht;
-        totalTVA += tva;
-        return `
-          <tr class="border-b border-slate-200">
-            <td class="py-2.5 text-slate-800">${l.desc}</td>
-            <td class="py-2.5 text-center text-slate-600">${l.qty}</td>
-            <td class="py-2.5 text-right text-slate-600">${l.price.toFixed(2)} €</td>
-            <td class="py-2.5 text-center text-slate-600">${l.tva}%</td>
-            <td class="py-2.5 text-right font-bold text-slate-800">${ht.toFixed(2)} €</td>
-          </tr>
-        `;
-      }).join('');
-
-      const printArea = document.getElementById('devis-print-area');
-      printArea.innerHTML = `
-        <div class="p-8 border border-slate-300 rounded-xl space-y-6">
-          <div class="flex justify-between items-start border-b pb-6">
-            <div>
-              <h1 class="text-3xl font-black text-slate-900 tracking-tight">DEVIS</h1>
-              <p class="text-sm text-slate-600 font-bold mt-1">Réf : ${d.number}</p>
-              <p class="text-xs text-slate-500">Date d'émission : ${d.date}</p>
-            </div>
-            <div class="text-right">
-              <h2 class="text-base font-bold text-slate-800">Votre Entreprise</h2>
-              <p class="text-xs text-slate-500">Artisan / Rénovation / BTP</p>
-              <p class="text-xs text-slate-500">contact@entreprise.be</p>
-            </div>
-          </div>
-
-          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Client Destinataire</p>
-            <p class="font-bold text-slate-900 text-base mt-0.5">${client.name}</p>
-            <p class="text-xs text-slate-600">${client.address || ''}</p>
-            <p class="text-xs text-slate-600">${client.phone || ''} ${client.email ? ' - ' + client.email : ''}</p>
-          </div>
-
-          <table class="w-full text-left text-sm">
-            <thead class="border-b-2 border-slate-300 text-slate-600 uppercase text-xs">
-              <tr>
-                <th class="py-2">Désignation</th>
-                <th class="py-2 text-center">Qté</th>
-                <th class="py-2 text-right">Prix Unit. HT</th>
-                <th class="py-2 text-center">TVA</th>
-                <th class="py-2 text-right">Total HT</th>
-              </tr>
-            </thead>
-            <tbody>${linesHtml}</tbody>
-          </table>
-
-          <div class="flex justify-end pt-4">
-            <div class="w-72 space-y-2 text-sm">
-              <div class="flex justify-between text-slate-600"><span>Total HT</span><span>${totalHT.toFixed(2)} €</span></div>
-              <div class="flex justify-between text-slate-600"><span>TVA</span><span>${totalTVA.toFixed(2)} €</span></div>
-              <div class="flex justify-between font-black text-lg text-slate-900 border-t pt-2"><span>Total TTC</span><span>${(totalHT + totalTVA).toFixed(2)} €</span></div>
-            </div>
-          </div>
-
-          <div class="pt-8 border-t text-xs text-slate-400 text-center">
-            Validité de l'offre : 30 jours. Mention "Bon pour accord", date et signature :
-          </div>
-
-          <div class="no-print pt-6 flex justify-end gap-3">
-            <button onclick="window.print()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-4 py-2 rounded-lg text-sm">
-              <i class="fa-solid fa-print mr-2"></i>Imprimer / Sauvegarder PDF
-            </button>
-            <button onclick="document.getElementById('devis-print-area').classList.add('hidden')" class="bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm">
-              Fermer
-            </button>
-          </div>
-        </div>
-      `;
-      printArea.classList.remove('hidden');
-      printArea.scrollIntoView({ behavior: 'smooth' });
-    };
-
-    // --- DASHBOARD ---
-    window.updateDashboard = function() {
-      const today = new Date().toISOString().split('T')[0];
-      const futureRdvs = (window.store.rdvs || []).filter(r => r.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-
-      document.getElementById('stat-rdv-count').innerText = futureRdvs.length;
-      document.getElementById('stat-clients').innerText = (window.store.clients || []).length;
-      document.getElementById('stat-chantiers-actifs').innerText = (window.store.chantiers || []).filter(c => c.status === 'En_Cours').length;
-
-      const ca = (window.store.devis || [])
-        .filter(d => d.status === 'Accepte')
-        .reduce((sum, d) => sum + (d.lines || []).reduce((acc, l) => acc + (l.qty * l.price * (1 + (l.tva / 100))), 0), 0);
-      document.getElementById('stat-ca').innerText = ca.toFixed(2) + ' €';
-
-      const rdvContainer = document.getElementById('dashboard-rdv-list');
-      rdvContainer.innerHTML = '';
-      if (futureRdvs.length === 0) {
-        rdvContainer.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Aucun rendez-vous planifié à venir.</p>';
-      } else {
-        futureRdvs.slice(0, 3).forEach(r => {
-          const client = window.store.clients.find(c => c.id === r.clientId);
-          const [y, m, d] = r.date.split('-');
-          rdvContainer.innerHTML += `
-            <div class="flex items-center justify-between p-3 rounded-lg border border-slate-100 bg-slate-50 text-xs">
-              <div>
-                <div class="font-bold text-slate-800">${r.title}</div>
-                <div class="text-slate-500 font-medium">${client ? client.name : 'Client'} • <span class="text-amber-700 font-semibold">${d}/${m} à ${r.time || '09:00'}</span></div>
-              </div>
-              <button onclick="switchTab('agenda'); window.selectedCalendarDate='${r.date}'; window.currentCalendarDate=new Date('${r.date}'); renderAgendaView();" class="text-amber-600 hover:text-amber-800 font-semibold">
-                Voir &rarr;
+    window.profil = { ...DEFAULT_PROFIL };
+
+    // --- Outils dates / durées (dates locales AAAA-MM-JJ, sans décalage UTC) ---
+    const pad = (n) => String(n).padStart(2, '0');
+    const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+    const mondayOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const toMin = (t) => { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+    function fmt(min) {
+      const sign = min < 0 ? '-' : '';
+      const a = Math.abs(Math.round(min));
+      return `${sign}${Math.floor(a / 60)}h${pad(a % 60)}`;
+    }
+
+    // Accepte "7:36", "7h36", "7.5", "7,5", "8"
+    function parseDuration(str) {
+      str = (str || '').trim().toLowerCase().replace(',', '.');
+      if (!str) return 0;
+      const m = str.match(/^(\d+)\s*[h:]\s*(\d{0,2})$/);
+      if (m) return parseInt(m[1]) * 60 + (parseInt(m[2]) || 0);
+      const n = parseFloat(str);
+      return isNaN(n) ? 0 : Math.round(n * 60);
+    }
+
+    // Durée travaillée d'un pointage (gère le passage de minuit)
+    function workedMinutes(p) {
+      const s = toMin(p.debut), e = toMin(p.fin);
+      if (s === null || e === null) return 0;
+      let d = e - s;
+      if (d < 0) d += 24 * 60;
+      return Math.max(0, d - (Number(p.pause) || 0));
+    }
+
+    const plannedFor = (date) => window.profil.joursMinutes[(date.getDay() + 6) % 7] || 0;
+
+    // Calcul d'une journée : heures travaillées + heures créditées (absences)
+    function dayTotals(date) {
+      const key = toKey(date);
+      const entries = window.store.prestations.filter(p => p.date === key)
+        .sort((a, b) => (a.debut || '').localeCompare(b.debut || ''));
+      const worked = entries.filter(p => p.type === 'travail').reduce((s, p) => s + workedMinutes(p), 0);
+      const credited = entries.some(p => CREDITED_TYPES.includes(p.type)) ? plannedFor(date) : 0;
+      return { key, entries, worked, credited, planned: plannedFor(date) };
+    }
+
+    // --- Navigation par semaine ---
+    window.currentWeek = mondayOf(new Date());
+    window.changeWeek = (n) => { window.currentWeek = addDays(window.currentWeek, 7 * n); renderPrestations(); };
+    window.goToCurrentWeek = () => { window.currentWeek = mondayOf(new Date()); renderPrestations(); };
+
+    function renderPrestations() {
+      const monday = window.currentWeek;
+      const sunday = addDays(monday, 6);
+      const opt = { day: 'numeric', month: 'long' };
+      document.getElementById('week-title').textContent =
+        `Semaine du ${monday.toLocaleDateString('fr-BE', opt)} au ${sunday.toLocaleDateString('fr-BE', { ...opt, year: 'numeric' })}`;
+
+      const p = window.profil;
+      const weekly = p.joursMinutes.reduce((a, b) => a + b, 0);
+      document.getElementById('profil-resume').textContent = p.employeur
+        ? `${p.employeur}${p.fonction ? ' · ' + p.fonction : ''} · ${fmt(weekly)} par semaine`
+        : `Horaire par défaut : ${fmt(weekly)} par semaine. Configurez votre profil employeur.`;
+
+      let due = 0, worked = 0, credited = 0;
+      const todayKey = toKey(new Date());
+      const rows = [];
+
+      for (let i = 0; i < 7; i++) {
+        const date = addDays(monday, i);
+        const t = dayTotals(date);
+        due += t.planned; worked += t.worked; credited += t.credited;
+        const total = t.worked + t.credited;
+
+        const chips = t.entries.map(e => {
+          const type = TYPES[e.type] || TYPES.travail;
+          const detail = e.type === 'travail'
+            ? `${e.debut}–${e.fin}${Number(e.pause) ? ` · pause ${e.pause} min` : ''}`
+            : type.label;
+          return `<div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs px-2 py-0.5 rounded-full ${type.cls}">${detail}</span>
+              ${e.note ? `<span class="text-xs text-slate-400">${escapeHtml(e.note)}</span>` : ''}
+              <button onclick="editPointage('${e.id}')" class="text-slate-400 hover:text-drager-600" title="Modifier"><i class="fa-solid fa-pen text-xs"></i></button>
+              <button onclick="deletePointage('${e.id}')" class="text-slate-400 hover:text-rose-600" title="Supprimer"><i class="fa-solid fa-trash text-xs"></i></button>
+            </div>`;
+        }).join('');
+
+        const color = total === 0 ? 'text-slate-300' : (total >= t.planned ? 'text-emerald-600' : 'text-drager-600');
+        rows.push(`<tr class="${t.key === todayKey ? 'bg-drager-50/60' : ''}">
+            <td class="px-4 py-2.5 align-top">
+              <button onclick="prefillDate('${t.key}')" class="text-left hover:text-drager-600" title="Encoder pour ce jour">
+                <span class="font-semibold">${DAY_NAMES[i]}</span>
+                <span class="block text-xs text-slate-400">${date.toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit' })}</span>
               </button>
-            </div>
-          `;
-        });
+            </td>
+            <td class="px-2 py-2.5 space-y-1">${chips || '<span class="text-xs text-slate-300">—</span>'}</td>
+            <td class="px-2 py-2.5 text-right text-slate-500 align-top">${t.planned ? fmt(t.planned) : '—'}</td>
+            <td class="px-4 py-2.5 text-right font-bold align-top ${color}">${total ? fmt(total) : '—'}</td>
+          </tr>`);
       }
+      document.getElementById('week-tbody').innerHTML = rows.join('');
 
-      const tbody = document.getElementById('dashboard-chantiers-tbody');
-      tbody.innerHTML = '';
-      const recents = (window.store.chantiers || []).slice(-4).reverse();
-      if (recents.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-4 text-center text-slate-400 text-xs">Aucun chantier créé.</td></tr>`;
-      } else {
-        recents.forEach(ch => {
-          const client = window.store.clients.find(c => c.id === ch.clientId);
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td class="px-4 py-2.5 font-bold text-slate-800">${ch.name}</td>
-            <td class="px-4 py-2.5 text-slate-600">${client ? client.name : '-'}</td>
-            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 text-slate-700 font-semibold">${ch.status}</span></td>
-            <td class="px-4 py-2.5 text-right font-semibold text-slate-700">${ch.budget ? parseFloat(ch.budget).toFixed(2) + ' €' : '-'}</td>
-          `;
-          tbody.appendChild(tr);
-        });
+      const done = worked + credited;
+      const rest = due - done;
+      document.getElementById('week-due').textContent = fmt(due);
+      document.getElementById('week-done').textContent = fmt(done);
+      document.getElementById('week-done-detail').textContent = credited
+        ? `dont ${fmt(worked)} travaillées et ${fmt(credited)} d'absences` : '';
+      document.getElementById('week-rest-label').textContent = rest >= 0 ? 'Reste à faire' : 'Heures en plus';
+      const restEl = document.getElementById('week-rest');
+      restEl.textContent = fmt(Math.abs(rest));
+      restEl.className = `text-xl sm:text-2xl font-black mt-1 ${rest > 0 ? 'text-drager-600' : 'text-emerald-600'}`;
+      document.getElementById('week-progress').style.width = (due ? Math.min(100, done / due * 100) : 0) + '%';
+
+      // Solde de congés pour l'année de la semaine affichée (1 jour par date encodée en « Congé »)
+      const year = monday.getFullYear();
+      const pris = congesPris(year);
+      const droit = Number(p.congesAnnuels) || 0;
+      const reste = droit - pris;
+      const fmtJ = (n) => String(n).replace('.', ',') + ' j';
+      document.getElementById('conges-label').textContent = `Congés restants ${year}`;
+      const cEl = document.getElementById('conges-rest');
+      cEl.textContent = fmtJ(reste);
+      cEl.className = `text-xl sm:text-2xl font-black mt-1 ${reste < 0 ? 'text-rose-600' : 'text-sky-600'}`;
+      document.getElementById('conges-detail').textContent = `${fmtJ(pris)} pris sur ${fmtJ(droit)}`;
+    }
+
+    function congesPris(year) {
+      const dates = new Set(window.store.prestations
+        .filter(x => x.type === 'conge' && x.date && x.date.startsWith(year + '-'))
+        .map(x => x.date));
+      return dates.size;
+    }
+    window.renderers.prestations = renderPrestations;
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // --- Formulaire de pointage ---
+    window.toggleTypeFields = function() {
+      const isWork = document.getElementById('pt-type').value === 'travail';
+      document.getElementById('pt-hours-fields').classList.toggle('hidden', !isWork);
+      document.getElementById('pt-absence-info').classList.toggle('hidden', isWork);
+      updatePreview();
+    };
+
+    function updatePreview() {
+      const type = document.getElementById('pt-type').value;
+      const el = document.getElementById('pt-preview');
+      if (type !== 'travail') {
+        const d = document.getElementById('pt-date').value;
+        el.textContent = CREDITED_TYPES.includes(type) && d ? `${fmt(plannedFor(fromKey(d)))} (heures prévues ce jour)` : '0h00';
+        return;
+      }
+      const m = workedMinutes({
+        debut: document.getElementById('pt-start').value,
+        fin: document.getElementById('pt-end').value,
+        pause: document.getElementById('pt-pause').value
+      });
+      el.textContent = m ? fmt(m) : '—';
+    }
+    ['pt-start', 'pt-end', 'pt-pause', 'pt-date'].forEach(id =>
+      document.getElementById(id).addEventListener('input', updatePreview));
+
+    window.resetPointageForm = function(dateKey) {
+      document.getElementById('pt-id').value = '';
+      document.getElementById('pt-date').value = dateKey || toKey(new Date());
+      document.getElementById('pt-type').value = 'travail';
+      document.getElementById('pt-start').value = window.profil.debutDefaut || '';
+      document.getElementById('pt-end').value = window.profil.finDefaut || '';
+      document.getElementById('pt-pause').value = window.profil.pauseDefaut ?? 0;
+      document.getElementById('pt-note').value = '';
+      document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-drager-600"></i>Encoder un pointage';
+      toggleTypeFields();
+    };
+
+    window.prefillDate = function(key) {
+      resetPointageForm(key);
+      document.getElementById('form-pointage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.editPointage = function(id) {
+      const p = window.store.prestations.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('pt-id').value = p.id;
+      document.getElementById('pt-date').value = p.date;
+      document.getElementById('pt-type').value = p.type || 'travail';
+      document.getElementById('pt-start').value = p.debut || '';
+      document.getElementById('pt-end').value = p.fin || '';
+      document.getElementById('pt-pause').value = p.pause || 0;
+      document.getElementById('pt-note').value = p.note || '';
+      document.getElementById('pointage-form-title').innerHTML = '<i class="fa-solid fa-pen mr-1.5 text-drager-600"></i>Modifier le pointage';
+      toggleTypeFields();
+      document.getElementById('form-pointage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.savePointage = async function(e) {
+      e.preventDefault();
+      const type = document.getElementById('pt-type').value;
+      const item = {
+        id: document.getElementById('pt-id').value || window.newId('pre'),
+        date: document.getElementById('pt-date').value,
+        type,
+        debut: type === 'travail' ? document.getElementById('pt-start').value : '',
+        fin: type === 'travail' ? document.getElementById('pt-end').value : '',
+        pause: type === 'travail' ? (Number(document.getElementById('pt-pause').value) || 0) : 0,
+        note: document.getElementById('pt-note').value.trim()
+      };
+      if (type === 'travail' && (!item.debut || !item.fin)) return alert("Indiquez l'heure de début et de fin.");
+      if (type === 'travail' && workedMinutes(item) === 0) return alert('La durée travaillée est nulle : vérifiez les heures et la pause.');
+      await window.dbSaveItem('prestations', item);
+      // Afficher la semaine du pointage enregistré
+      window.currentWeek = mondayOf(fromKey(item.date));
+      resetPointageForm(item.date);
+      renderPrestations();
+    };
+
+    window.deletePointage = async function(id) {
+      if (confirm('Supprimer ce pointage ?')) await window.dbDeleteItem('prestations', id);
+    };
+
+    // --- Profil employeur ---
+    window.openProfil = function() {
+      const p = window.profil;
+      document.getElementById('pf-employeur').value = p.employeur || '';
+      document.getElementById('pf-fonction').value = p.fonction || '';
+      document.getElementById('pf-conges').value = p.congesAnnuels ?? 20;
+      document.getElementById('pf-start').value = p.debutDefaut || '';
+      document.getElementById('pf-end').value = p.finDefaut || '';
+      document.getElementById('pf-pause').value = p.pauseDefaut ?? 0;
+      document.getElementById('pf-days').innerHTML = DAY_NAMES.map((n, i) => `
+        <div class="text-center">
+          <label class="text-[10px] font-bold text-slate-500 uppercase">${n.slice(0, 3)}</label>
+          <input type="text" data-day="${i}" value="${p.joursMinutes[i] ? fmt(p.joursMinutes[i]) : '0h00'}"
+            oninput="updateProfilTotal()" class="pf-day w-full px-1 py-1.5 border rounded-lg text-xs text-center mt-1">
+        </div>`).join('');
+      updateProfilTotal();
+      openModal('modal-profil');
+    };
+
+    window.updateProfilTotal = function() {
+      const total = [...document.querySelectorAll('.pf-day')].reduce((s, el) => s + parseDuration(el.value), 0);
+      document.getElementById('pf-total').textContent = fmt(total);
+    };
+
+    window.saveProfil = async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const data = {
+        employeur: document.getElementById('pf-employeur').value.trim(),
+        fonction: document.getElementById('pf-fonction').value.trim(),
+        congesAnnuels: Number(document.getElementById('pf-conges').value) || 0,
+        joursMinutes: [...document.querySelectorAll('.pf-day')].map(el => parseDuration(el.value)),
+        debutDefaut: document.getElementById('pf-start').value,
+        finDefaut: document.getElementById('pf-end').value,
+        pauseDefaut: Number(document.getElementById('pf-pause').value) || 0
+      };
+      setDoc(doc(db, 'users', currentUser.uid, 'settings', 'profil'), data).catch(err => {
+        console.error(err);
+        alert("Erreur lors de l'enregistrement du profil.");
+      });
+      window.profil = { ...DEFAULT_PROFIL, ...data };
+      closeModals();
+      resetPointageForm(document.getElementById('pt-date').value);
+    };
+
+    resetPointageForm();
+
+    // =====================================================================
+    // ONGLET 2 : CLIENTS (interventions, matériel entretenu, pièces)
+    // =====================================================================
+    window.catalogue = { clients: [], materiels: [], pieces: [], produits: [] };
+    const MONTH_NAMES = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+
+    const optionsHtml = (list, selected, placeholder) =>
+      `<option value="">${placeholder}</option>` +
+      [...new Set([...list, ...(selected && !list.includes(selected) ? [selected] : [])])]
+        .map(v => `<option value="${escapeHtml(v)}" ${v === selected ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
+
+    // Met à jour les menus déroulants clients (formulaire + filtre du rapport)
+    function refreshSelects() {
+      const ivClient = document.getElementById('iv-client');
+      const current = ivClient.value;
+      ivClient.innerHTML = optionsHtml(window.catalogue.clients, current, '— Choisir —');
+      const rpClient = document.getElementById('rapport-client');
+      const rpCurrent = rpClient.value;
+      rpClient.innerHTML = `<option value="">Tous les clients</option>` +
+        window.catalogue.clients.map(c => `<option value="${escapeHtml(c)}" ${c === rpCurrent ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+      // Rafraîchit aussi les lignes (matériel, pièces, produits) déjà affichées
+      document.querySelectorAll('[data-kind]').forEach(row => {
+        const sel = row.querySelector('select');
+        sel.innerHTML = optionsHtml(window.catalogue[row.dataset.kind] || [], sel.value, '— Choisir —');
+      });
+      // Menu déroulant client des tâches
+      const tkClient = document.getElementById('tk-client');
+      tkClient.innerHTML = optionsHtml(window.catalogue.clients, tkClient.value, '— Choisir un client —');
+    }
+
+    // --- Lignes dynamiques (matériel / pièces) ---
+    // Ajoute une ligne « liste déroulante + quantité » dans un conteneur
+    window.addLineTo = function(containerId, kind, nom = '', qte = 1) {
+      const row = document.createElement('div');
+      row.className = 'flex gap-2 items-center';
+      row.dataset.kind = kind;
+      row.innerHTML = `
+        <select class="flex-1 px-2 py-1.5 border rounded-lg text-sm bg-white">${optionsHtml(window.catalogue[kind], nom, '— Choisir —')}</select>
+        <input type="number" min="1" step="1" value="${qte}" class="w-16 px-2 py-1.5 border rounded-lg text-sm text-center" title="Quantité">
+        <button type="button" class="text-slate-400 hover:text-rose-600 px-1" title="Retirer"><i class="fa-solid fa-xmark"></i></button>`;
+      row.querySelector('button').onclick = () => row.remove();
+      document.getElementById(containerId).appendChild(row);
+      if (!window.catalogue[kind].length) {
+        row.querySelector('select').title = 'Ajoutez des éléments via « Configurer les listes »';
       }
     };
 
-    // --- EXPORT & IMPORT JSON / BATCH SYNC ---
+    window.addLine = (kind, nom, qte) => addLineTo('iv-' + kind, kind, nom, qte);
+
+    const collectLinesFrom = (containerId) => [...document.querySelectorAll(`#${containerId} > div`)]
+      .map(r => ({ nom: r.querySelector('select').value, qte: Number(r.querySelector('input').value) || 0 }))
+      .filter(l => l.nom && l.qte > 0);
+    const collectLines = (kind) => collectLinesFrom('iv-' + kind);
+
+    function updateIvPreview() {
+      const m = workedMinutes({
+        debut: document.getElementById('iv-start').value,
+        fin: document.getElementById('iv-end').value,
+        pause: document.getElementById('iv-pause').value
+      });
+      document.getElementById('iv-preview').textContent = m ? fmt(m) : '—';
+    }
+    ['iv-start', 'iv-end', 'iv-pause'].forEach(id => document.getElementById(id).addEventListener('input', updateIvPreview));
+
+    window.resetInterventionForm = function() {
+      document.getElementById('iv-id').value = '';
+      document.getElementById('iv-date').value = toKey(new Date());
+      document.getElementById('iv-client').value = '';
+      document.getElementById('iv-start').value = '';
+      document.getElementById('iv-end').value = '';
+      document.getElementById('iv-pause').value = 0;
+      document.getElementById('iv-note').value = '';
+      document.getElementById('iv-materiels').innerHTML = '';
+      document.getElementById('iv-pieces').innerHTML = '';
+      document.getElementById('iv-form-title').innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-drager-600"></i>Nouvelle intervention';
+      updateIvPreview();
+    };
+
+    window.editIntervention = function(id) {
+      const iv = window.store.interventions.find(x => x.id === id);
+      if (!iv) return;
+      resetInterventionForm();
+      document.getElementById('iv-id').value = iv.id;
+      document.getElementById('iv-date').value = iv.date;
+      document.getElementById('iv-client').innerHTML = optionsHtml(window.catalogue.clients, iv.client, '— Choisir —');
+      document.getElementById('iv-start').value = iv.debut || '';
+      document.getElementById('iv-end').value = iv.fin || '';
+      document.getElementById('iv-pause').value = iv.pause || 0;
+      document.getElementById('iv-note').value = iv.note || '';
+      (iv.materiels || []).forEach(l => addLine('materiels', l.nom, l.qte));
+      (iv.pieces || []).forEach(l => addLine('pieces', l.nom, l.qte));
+      document.getElementById('iv-form-title').innerHTML = '<i class="fa-solid fa-pen mr-1.5 text-drager-600"></i>Modifier l\'intervention';
+      updateIvPreview();
+      document.getElementById('form-intervention').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.saveIntervention = async function(e) {
+      e.preventDefault();
+      const item = {
+        id: document.getElementById('iv-id').value || window.newId('int'),
+        date: document.getElementById('iv-date').value,
+        client: document.getElementById('iv-client').value,
+        debut: document.getElementById('iv-start').value,
+        fin: document.getElementById('iv-end').value,
+        pause: Number(document.getElementById('iv-pause').value) || 0,
+        materiels: collectLines('materiels'),
+        pieces: collectLines('pieces'),
+        note: document.getElementById('iv-note').value.trim()
+      };
+      if (!item.client) return alert('Choisissez un client (ajoutez-le via « Configurer les listes » si besoin).');
+      if (workedMinutes(item) === 0) return alert('Le temps sur place est nul : vérifiez les heures et la pause.');
+      await window.dbSaveItem('interventions', item);
+      const d = fromKey(item.date);
+      window.currentMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+      resetInterventionForm();
+      renderClient();
+    };
+
+    window.deleteIntervention = async function(id) {
+      if (confirm('Supprimer cette intervention ?')) await window.dbDeleteItem('interventions', id);
+    };
+
+    // --- Rapport mensuel ---
+    window.currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    window.changeMonth = (n) => {
+      window.currentMonth = new Date(window.currentMonth.getFullYear(), window.currentMonth.getMonth() + n, 1);
+      renderClient();
+    };
+
+    function aggregate(list, kind) {
+      const totals = {};
+      list.forEach(iv => (iv[kind] || []).forEach(l => { totals[l.nom] = (totals[l.nom] || 0) + (Number(l.qte) || 0); }));
+      return Object.entries(totals).sort((a, b) => a[0].localeCompare(b[0], 'fr'));
+    }
+
+    function renderClient() {
+      const m = window.currentMonth;
+      const prefix = `${m.getFullYear()}-${pad(m.getMonth() + 1)}-`;
+      const monthLabel = `${MONTH_NAMES[m.getMonth()]} ${m.getFullYear()}`;
+      const clientFilter = document.getElementById('rapport-client').value;
+      document.getElementById('month-title').textContent = monthLabel;
+
+      const list = window.store.interventions
+        .filter(iv => iv.date?.startsWith(prefix) && (!clientFilter || iv.client === clientFilter))
+        .sort((a, b) => (a.date + (a.debut || '')).localeCompare(b.date + (b.debut || '')));
+
+      const p = window.profil;
+      document.getElementById('print-subtitle').textContent =
+        [monthLabel, clientFilter || 'Tous les clients', p.employeur].filter(Boolean).join(' · ');
+
+      const totalMin = list.reduce((s, iv) => s + workedMinutes(iv), 0);
+      const mat = aggregate(list, 'materiels');
+      const pcs = aggregate(list, 'pieces');
+      document.getElementById('rp-heures').textContent = fmt(totalMin);
+      document.getElementById('rp-materiels').textContent = mat.reduce((s, [, q]) => s + q, 0);
+      document.getElementById('rp-pieces').textContent = pcs.reduce((s, [, q]) => s + q, 0);
+
+      const detail = (iv) => [
+        ...(iv.materiels || []).map(l => `${l.qte} × ${escapeHtml(l.nom)}`),
+        ...(iv.pieces || []).map(l => `<span class="text-slate-400">${l.qte} × ${escapeHtml(l.nom)}</span>`)
+      ].join('<br>') || '<span class="text-slate-300">—</span>';
+
+      document.getElementById('rp-interventions').innerHTML = list.length ? list.map(iv => `
+        <tr>
+          <td class="px-2 py-2 align-top whitespace-nowrap">${fromKey(iv.date).toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit' })}</td>
+          <td class="px-2 py-2 align-top font-semibold">${escapeHtml(iv.client)}</td>
+          <td class="px-2 py-2 align-top whitespace-nowrap">${iv.debut}–${iv.fin}${Number(iv.pause) ? `<br><span class="text-xs text-slate-400">pause ${iv.pause} min</span>` : ''}</td>
+          <td class="px-2 py-2 align-top text-xs">${detail(iv)}${iv.note ? `<br><span class="italic text-slate-400">${escapeHtml(iv.note)}</span>` : ''}</td>
+          <td class="px-2 py-2 align-top text-right font-bold">${fmt(workedMinutes(iv))}</td>
+          <td class="px-1 py-2 align-top text-right whitespace-nowrap no-print">
+            <button onclick="editIntervention('${iv.id}')" class="text-slate-400 hover:text-drager-600" title="Modifier"><i class="fa-solid fa-pen text-xs"></i></button>
+            <button onclick="deleteIntervention('${iv.id}')" class="text-slate-400 hover:text-rose-600 ml-1" title="Supprimer"><i class="fa-solid fa-trash text-xs"></i></button>
+          </td>
+        </tr>`).join('')
+        : `<tr><td colspan="6" class="px-2 py-4 text-center text-slate-400">Aucune intervention ce mois-ci</td></tr>`;
+
+      const totalsRows = (rows) => rows.length
+        ? rows.map(([nom, q]) => `<tr><td class="py-1.5">${escapeHtml(nom)}</td><td class="py-1.5 text-right font-bold">${q}</td></tr>`).join('')
+        : `<tr><td class="py-1.5 text-slate-400">Aucun</td></tr>`;
+      document.getElementById('rp-materiels-list').innerHTML = totalsRows(mat);
+      document.getElementById('rp-pieces-list').innerHTML = totalsRows(pcs);
+    }
+    window.renderClient = renderClient;
+    window.renderers.client = renderClient;
+
+    // --- Listes configurables ---
+    window.openCatalogue = function() {
+      ['clients', 'materiels', 'pieces', 'produits'].forEach(k => {
+        document.getElementById('cat-' + k).value = (window.catalogue[k] || []).join('\n');
+      });
+      openModal('modal-catalogue');
+    };
+
+    window.saveCatalogue = async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const read = (k) => [...new Set(document.getElementById('cat-' + k).value
+        .split('\n').map(s => s.trim()).filter(Boolean))];
+      const data = { clients: read('clients'), materiels: read('materiels'), pieces: read('pieces'), produits: read('produits') };
+      setDoc(doc(db, 'users', currentUser.uid, 'settings', 'catalogue'), data).catch(err => {
+        console.error(err);
+        alert("Erreur lors de l'enregistrement des listes.");
+      });
+      closeModals();
+    };
+
+    // =====================================================================
+    // ONGLET 3 : TÂCHES (calendrier mensuel)
+    // =====================================================================
+    window.calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    window.selectedDay = toKey(new Date());
+
+    window.changeCalMonth = (n) => {
+      window.calMonth = new Date(window.calMonth.getFullYear(), window.calMonth.getMonth() + n, 1);
+      renderTaches();
+    };
+    window.goToToday = () => {
+      const t = new Date();
+      window.calMonth = new Date(t.getFullYear(), t.getMonth(), 1);
+      window.selectedDay = toKey(t);
+      renderTaches();
+    };
+    window.selectDay = (key) => { window.selectedDay = key; renderTaches(); };
+
+    const tachesDuJour = (key) => window.store.taches
+      .filter(t => t.date === key)
+      .sort((a, b) => (!!a.fait - !!b.fait) || (a.heure || '99').localeCompare(b.heure || '99'));
+
+    const clientDe = (t) => t.client || t.titre || '';
+    const produitsTxt = (t) => (t.produits || []).map(l => `${l.qte} × ${escapeHtml(l.nom)}`).join(', ');
+
+    function renderTaches() {
+      const m = window.calMonth;
+      document.getElementById('cal-title').textContent = `${MONTH_NAMES[m.getMonth()]} ${m.getFullYear()}`;
+      const todayKey = toKey(new Date());
+
+      // Grille : du lundi précédant le 1er jusqu'à compléter les semaines
+      const start = mondayOf(m);
+      const last = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+      const cells = [];
+      for (let d = start; d <= last || cells.length % 7 !== 0; d = addDays(d, 1)) {
+        const key = toKey(d);
+        const inMonth = d.getMonth() === m.getMonth();
+        const list = tachesDuJour(key);
+        const chips = list.slice(0, 3).map(t => `
+          <div class="hidden sm:block truncate text-[10px] leading-tight px-1 py-0.5 rounded ${t.fait ? 'bg-slate-100 text-slate-400 line-through' : 'bg-drager-100 text-drager-900'}">
+            ${t.heure ? t.heure + ' ' : ''}${escapeHtml(clientDe(t))}
+          </div>`).join('');
+        const more = list.length > 3 ? `<div class="hidden sm:block text-[10px] text-slate-400">+${list.length - 3}</div>` : '';
+        const dots = list.length ? `<div class="sm:hidden flex flex-wrap gap-0.5 mt-auto">${list.slice(0, 4).map(t =>
+          `<span class="w-1.5 h-1.5 rounded-full ${t.fait ? 'bg-slate-300' : 'bg-drager-500'}"></span>`).join('')}</div>` : '';
+        const selected = key === window.selectedDay;
+        cells.push(`
+          <button onclick="selectDay('${key}')" ondblclick="openTache(null, '${key}')"
+            class="min-h-[3.25rem] sm:min-h-[5.5rem] p-1 rounded-lg border text-left align-top flex flex-col gap-0.5 overflow-hidden transition
+              ${selected ? 'border-drager-500 ring-2 ring-drager-300' : 'border-slate-100 hover:border-slate-300'}
+              ${inMonth ? 'bg-white' : 'bg-slate-50 opacity-50'}">
+            <span class="text-xs font-bold ${key === todayKey ? 'bg-drager-500 text-white rounded-full w-5 h-5 flex items-center justify-center' : 'text-slate-600'}">${d.getDate()}</span>
+            ${chips}${more}${dots}
+          </button>`);
+      }
+      document.getElementById('cal-grid').innerHTML = cells.join('');
+
+      // Panneau du jour sélectionné
+      const sel = fromKey(window.selectedDay);
+      const list = tachesDuJour(window.selectedDay);
+      document.getElementById('day-title').textContent =
+        sel.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+      const restantes = list.filter(t => !t.fait).length;
+      document.getElementById('day-sub').textContent = list.length
+        ? `${list.length} tâche${list.length > 1 ? 's' : ''} · ${restantes} à faire` : 'Aucune tâche';
+
+      document.getElementById('day-taches').innerHTML = list.map(t => `
+        <div class="border rounded-lg p-3 ${t.fait ? 'bg-slate-50' : 'bg-white'}">
+          <div class="flex items-start gap-2">
+            <input type="checkbox" ${t.fait ? 'checked' : ''} onchange="toggleTache('${t.id}')" class="mt-1 w-4 h-4 accent-emerald-600 cursor-pointer" title="Marquer comme terminée">
+            <div class="flex-1 min-w-0 cursor-pointer" onclick="openTache('${t.id}')">
+              <p class="font-semibold text-sm ${t.fait ? 'line-through text-slate-400' : 'text-slate-800'}">
+                ${t.heure ? `<span class="text-drager-700">${t.heure}</span> · ` : ''}${escapeHtml(clientDe(t))}
+              </p>
+              ${t.lieu ? `<p class="text-xs text-slate-700 mt-0.5"><i class="fa-solid fa-truck-ramp-box mr-1 text-slate-400"></i>${escapeHtml(t.lieu)}</p>` : ''}
+              ${t.lieuInfo ? `<p class="text-xs text-slate-500 ml-4">${escapeHtml(t.lieuInfo)}</p>` : ''}
+              ${(t.produits || []).length ? `<p class="text-xs text-slate-600 mt-0.5"><i class="fa-solid fa-truck mr-1"></i>${produitsTxt(t)}</p>` : ''}
+              ${t.note ? `<p class="text-xs text-slate-400 italic mt-0.5">${escapeHtml(t.note)}</p>` : ''}
+            </div>
+          </div>
+        </div>`).join('') || '<p class="text-sm text-slate-400 text-center py-4">Double-cliquez sur un jour ou utilisez « Ajouter ».</p>';
+    }
+    window.renderers.taches = renderTaches;
+
+    window.openTache = function(id, dateKey) {
+      const t = id ? window.store.taches.find(x => x.id === id) : null;
+      document.getElementById('tk-id').value = t?.id || '';
+      document.getElementById('tk-date').value = t?.date || dateKey || window.selectedDay || toKey(new Date());
+      document.getElementById('tk-heure').value = t?.heure || '';
+      document.getElementById('tk-client').innerHTML =
+        optionsHtml(window.catalogue.clients, t ? clientDe(t) : '', '— Choisir un client —');
+      document.getElementById('tk-lieu').value = t?.lieu || '';
+      document.getElementById('tk-lieu-info').value = t?.lieuInfo || '';
+      document.getElementById('tk-note').value = t?.note || '';
+      document.getElementById('tk-fait').checked = !!t?.fait;
+      document.getElementById('tk-produits').innerHTML = '';
+      (t?.produits || []).forEach(l => addLineTo('tk-produits', 'produits', l.nom, l.qte));
+      document.getElementById('tache-modal-title').textContent = t ? 'Modifier la tâche' : 'Nouvelle tâche';
+      document.getElementById('tk-delete').classList.toggle('hidden', !t);
+      openModal('modal-tache');
+      setTimeout(() => document.getElementById('tk-client').focus(), 50);
+    };
+
+    window.saveTache = async function(e) {
+      e.preventDefault();
+      const item = {
+        id: document.getElementById('tk-id').value || window.newId('tac'),
+        date: document.getElementById('tk-date').value,
+        heure: document.getElementById('tk-heure').value,
+        client: document.getElementById('tk-client').value,
+        lieu: document.getElementById('tk-lieu').value.trim(),
+        lieuInfo: document.getElementById('tk-lieu-info').value.trim(),
+        produits: collectLinesFrom('tk-produits'),
+        note: document.getElementById('tk-note').value.trim(),
+        fait: document.getElementById('tk-fait').checked
+      };
+      await window.dbSaveItem('taches', item);
+      window.selectedDay = item.date;
+      const d = fromKey(item.date);
+      window.calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+      closeModals();
+      renderTaches();
+    };
+
+    window.toggleTache = async function(id) {
+      const t = window.store.taches.find(x => x.id === id);
+      if (t) await window.dbSaveItem('taches', { ...t, fait: !t.fait });
+    };
+
+    window.deleteTache = async function() {
+      const id = document.getElementById('tk-id').value;
+      if (id && confirm('Supprimer cette tâche ?')) {
+        await window.dbDeleteItem('taches', id);
+        closeModals();
+      }
+    };
+
+    refreshSelects();
+    resetInterventionForm();
+
+    // --- SAUVEGARDE / RESTAURATION JSON ---
     window.exportData = function() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(window.store, null, 2));
+      const blob = new Blob([JSON.stringify({ ...window.store, profil: window.profil, catalogue: window.catalogue }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
-      a.setAttribute("href", dataStr);
-      a.setAttribute("download", "batimanager_backup_" + new Date().toISOString().split('T')[0] + ".json");
+      a.href = URL.createObjectURL(blob);
+      a.download = "sauvegarde_" + new Date().toISOString().split('T')[0] + ".json";
       document.body.appendChild(a);
       a.click();
       a.remove();
+      URL.revokeObjectURL(a.href);
     };
 
     window.importData = function(event) {
       const file = event.target.files[0];
+      event.target.value = '';
       if (!file || !currentUser) return;
       const reader = new FileReader();
       reader.onload = async function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (parsed.clients || parsed.chantiers || parsed.devis) {
-            const batch = writeBatch(db);
-            const collections = ['clients', 'chantiers', 'devis', 'rdvs'];
-
-            collections.forEach(col => {
-              if (Array.isArray(parsed[col])) {
-                parsed[col].forEach(item => {
-                  const itemId = item.id || (col.slice(0,3) + '_' + Date.now() + Math.random().toString(36).substr(2,4));
-                  const itemRef = doc(db, 'users', currentUser.uid, col, itemId);
-                  const data = { ...item };
-                  delete data.id;
-                  batch.set(itemRef, data);
-                });
-              }
+          if (!COLLECTIONS.some(c => Array.isArray(parsed[c])) && !parsed.profil && !parsed.catalogue) return alert('Format de fichier invalide.');
+          const batch = writeBatch(db);
+          COLLECTIONS.forEach(col => {
+            (parsed[col] || []).forEach(item => {
+              const id = item.id || window.newId(col.slice(0, 3));
+              const data = { ...item };
+              delete data.id;
+              batch.set(doc(db, 'users', currentUser.uid, col, id), data);
             });
-
-            await batch.commit();
-            alert('Données synchronisées dans le cloud avec succès !');
-          } else {
-            alert('Format de fichier invalide.');
-          }
-        } catch(err) {
-          alert('Erreur lors de l\'importation des données dans le cloud.');
+          });
+          ['profil', 'catalogue'].forEach(k => {
+            if (parsed[k] && typeof parsed[k] === 'object') {
+              batch.set(doc(db, 'users', currentUser.uid, 'settings', k), parsed[k]);
+            }
+          });
+          await batch.commit();
+          alert('Données restaurées avec succès !');
+        } catch (err) {
+          alert("Erreur lors de l'importation des données.");
         }
       };
       reader.readAsText(file);
