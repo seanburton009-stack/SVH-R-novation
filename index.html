@@ -717,6 +717,12 @@
       </div>
 
       <div>
+        <p class="text-xs font-bold text-slate-600 uppercase">Fériés à remplacer</p>
+        <p class="text-xs text-slate-400 mb-2">Fériés qui tombent un jour non travaillé : indique le jour de remplacement fixé par ton employeur.</p>
+        <div id="pf-remplacements" class="space-y-1.5"></div>
+      </div>
+
+      <div>
         <label class="text-xs font-bold text-slate-600 uppercase">Application GPS (sur cet appareil)</label>
         <select id="pf-gps" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white">
           <option value="">Demander à chaque fois</option>
@@ -972,13 +978,51 @@
     const plannedFor = (date) => window.profil.joursMinutes[(date.getDay() + 6) % 7] || 0;
 
     // Calcul d'une journée : heures travaillées + heures créditées (absences)
+    // --- Jours fériés légaux belges (calculés automatiquement à partir de 2027) ---
+    const FERIES_DES = 2027;
+    function paques(y) {  // dimanche de Pâques (algorithme de Meeus)
+      const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+      const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(y, mo - 1, da);
+    }
+    const _feriesCache = {};
+    function feriesAnnee(y) {
+      if (y < FERIES_DES) return {};
+      if (_feriesCache[y]) return _feriesCache[y];
+      const p = paques(y);
+      const list = [
+        [new Date(y, 0, 1), 'Nouvel An'], [addDays(p, 1), 'Lundi de Pâques'], [new Date(y, 4, 1), 'Fête du Travail'],
+        [addDays(p, 39), 'Ascension'], [addDays(p, 50), 'Lundi de Pentecôte'], [new Date(y, 6, 21), 'Fête nationale'],
+        [new Date(y, 7, 15), 'Assomption'], [new Date(y, 10, 1), 'Toussaint'], [new Date(y, 10, 11), 'Armistice'],
+        [new Date(y, 11, 25), 'Noël']
+      ];
+      return (_feriesCache[y] = Object.fromEntries(list.map(([d, n]) => [toKey(d), n])));
+    }
+    window.feriesAnnee = feriesAnnee;
+    // Renvoie le férié d'une date : { nom, aRemplacer } — aRemplacer si le jour n'est pas un jour de travail habituel
+    function ferieDu(date) {
+      const key = toKey(date);
+      const nom = feriesAnnee(date.getFullYear())[key];
+      const remp = window.profil.remplacements || {};
+      const remplace = Object.keys(remp).find(k => remp[k] === key);  // ce jour remplace un férié du week-end
+      if (remplace) return { nom: `Remplacement : ${feriesAnnee(fromKey(remplace).getFullYear())[remplace] || 'férié'}`, aRemplacer: false, remplacement: true };
+      if (!nom) return null;
+      return { nom, aRemplacer: plannedFor(date) === 0, remplacePar: remp[key] || '' };
+    }
+
     function dayTotals(date) {
       const key = toKey(date);
       const entries = window.store.prestations.filter(p => p.date === key)
         .sort((a, b) => (a.debut || '').localeCompare(b.debut || ''));
       const worked = entries.filter(p => p.type === 'travail').reduce((s, p) => s + workedMinutes(p), 0);
-      const credited = entries.some(p => CREDITED_TYPES.includes(p.type)) ? plannedFor(date) : 0;
-      return { key, entries, worked, credited, planned: plannedFor(date) };
+      const ferie = ferieDu(date);
+      // Un férié (ou jour de remplacement) sur un jour de travail sans pointage compte automatiquement comme férié
+      const autoFerie = !!(ferie && !ferie.aRemplacer && !entries.length && plannedFor(date));
+      const credited = (autoFerie || entries.some(p => CREDITED_TYPES.includes(p.type))) ? plannedFor(date) : 0;
+      return { key, entries, worked, credited, planned: plannedFor(date), ferie, autoFerie };
     }
 
     // --- Navigation par semaine ---
@@ -1022,6 +1066,11 @@
             </div>`;
         }).join('');
 
+        const ferieChip = !t.ferie ? '' : t.ferie.aRemplacer
+          ? `<div class="text-xs text-violet-700"><i class="fa-solid fa-flag mr-1"></i>${t.ferie.nom}
+              <span class="text-slate-400">· ${t.ferie.remplacePar ? `remplacé le ${fromKey(t.ferie.remplacePar).toLocaleDateString('fr-BE')}` : 'jour de remplacement à indiquer dans ton profil'}</span></div>`
+          : `<div class="flex items-center gap-1.5"><span class="text-xs px-2 py-0.5 rounded-full ${TYPES.ferie.cls}"><i class="fa-solid fa-flag mr-1"></i>${t.ferie.nom}</span>
+              ${t.autoFerie ? '<span class="text-xs text-slate-400">automatique</span>' : ''}</div>`;
         const color = total === 0 ? 'text-slate-300' : (total >= t.planned ? 'text-emerald-600' : 'text-drager-600');
         rows.push(`<tr class="${t.key === todayKey ? 'bg-drager-50/60' : ''}">
             <td class="px-4 py-2.5 align-top">
@@ -1030,7 +1079,7 @@
                 <span class="block text-xs text-slate-400">${date.toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit' })}</span>
               </button>
             </td>
-            <td class="px-2 py-2.5 space-y-1">${chips || '<span class="text-xs text-slate-300">—</span>'}</td>
+            <td class="px-2 py-2.5 space-y-1">${ferieChip}${chips || (ferieChip ? '' : '<span class="text-xs text-slate-300">—</span>')}</td>
             <td class="px-2 py-2.5 text-right text-slate-500 align-top">${t.planned ? fmt(t.planned) : '—'}</td>
             <td class="px-4 py-2.5 text-right font-bold align-top ${color}">${total ? fmt(total) : '—'}</td>
           </tr>`);
@@ -1152,6 +1201,9 @@
           const counted = d <= today;
           if (counted) { due += t.planned; done += t.worked + t.credited; }
           const label = `${JOURS_COURTS[(d.getDay() + 6) % 7]} ${d.getDate()}`;
+          if (t.autoFerie) {
+            return `<tr><td class="day">${label}</td><td colspan="2"><span class="badge" style="${BADGE.ferie}">Férié · ${escapeHtml(t.ferie.nom)}</span></td><td class="r">${counted ? fmt(t.credited) : ''}</td></tr>`;
+          }
           if (!t.entries.length) {
             if (!t.planned || !counted) return '';  // week-end ou jour à venir sans pointage : rien
             return `<tr><td class="day">${label}</td><td class="muted" colspan="2">${counted ? 'Aucun pointage' : '—'}</td><td class="r muted">—</td></tr>`;
@@ -1321,6 +1373,7 @@
       document.getElementById('pf-fonction').value = p.fonction || '';
       document.getElementById('pf-nom').value = p.nom || '';
       document.getElementById('pf-gps').value = gpsPref();
+      renderRemplacements();
       document.getElementById('pf-conges').value = p.congesAnnuels ?? 20;
       document.getElementById('pf-start').value = p.debutDefaut || '';
       document.getElementById('pf-end').value = p.finDefaut || '';
@@ -1334,6 +1387,24 @@
       updateProfilTotal();
       openModal('modal-profil');
     };
+
+    // Liste des fériés tombant un jour non travaillé (cette année et la suivante, à partir de 2027)
+    function renderRemplacements() {
+      const y0 = Math.max(FERIES_DES, new Date().getFullYear());
+      const remp = window.profil.remplacements || {};
+      const items = [];
+      for (const y of [y0, y0 + 1]) {
+        Object.entries(feriesAnnee(y)).forEach(([k, nom]) => {
+          if (plannedFor(fromKey(k)) === 0) items.push([k, nom]);
+        });
+      }
+      document.getElementById('pf-remplacements').innerHTML = items.length ? items.map(([k, nom]) => `
+        <div class="flex items-center gap-2 text-sm">
+          <span class="flex-1 min-w-0 truncate"><b class="text-violet-700">${nom}</b>
+            <span class="text-slate-500">· ${fromKey(k).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span></span>
+          <input type="date" data-ferie="${k}" value="${remp[k] || ''}" class="px-2 py-1 border rounded-lg text-sm">
+        </div>`).join('') : '<p class="text-sm text-slate-400">Aucun férié à remplacer.</p>';
+    }
 
     window.updateProfilTotal = function() {
       const total = [...document.querySelectorAll('.pf-day')].reduce((s, el) => s + parseDuration(el.value), 0);
@@ -1349,6 +1420,8 @@
         fonction: document.getElementById('pf-fonction').value.trim(),
         nom: document.getElementById('pf-nom').value.trim(),
         congesAnnuels: Number(document.getElementById('pf-conges').value) || 0,
+        remplacements: Object.assign({}, ...Object.entries(window.profil.remplacements || {}).map(([k, v]) => ({ [k]: v })),
+          ...[...document.querySelectorAll('#pf-remplacements input[data-ferie]')].map(i => ({ [i.dataset.ferie]: i.value }))),
         joursMinutes: [...document.querySelectorAll('.pf-day')].map(el => parseDuration(el.value)),
         debutDefaut: document.getElementById('pf-start').value,
         finDefaut: document.getElementById('pf-end').value,
@@ -1679,14 +1752,16 @@
         const more = list.length > 3 ? `<div class="hidden sm:block text-[10px] text-slate-400">+${list.length - 3}</div>` : '';
         const dots = list.length ? `<div class="sm:hidden flex flex-wrap gap-0.5 mt-auto">${list.slice(0, 4).map(t =>
           `<span class="w-1.5 h-1.5 rounded-full ${t.fait ? 'bg-slate-300' : 'bg-drager-500'}"></span>`).join('')}</div>` : '';
+        const fer = ferieDu(d);
+        const ferLabel = fer ? `<div class="truncate text-[10px] leading-tight text-violet-700 font-semibold" title="${fer.nom}"><i class="fa-solid fa-flag mr-0.5"></i><span class="hidden sm:inline">${fer.nom}</span></div>` : '';
         const selected = key === window.selectedDay;
         cells.push(`
           <button onclick="selectDay('${key}')" ondblclick="openTache(null, '${key}')"
             class="min-h-[3.25rem] sm:min-h-[5.5rem] p-1 rounded-lg border text-left align-top flex flex-col gap-0.5 overflow-hidden transition
               ${selected ? 'border-drager-500 ring-2 ring-drager-300' : 'border-slate-100 hover:border-slate-300'}
-              ${inMonth ? 'bg-white' : 'bg-slate-50 opacity-50'}">
+              ${inMonth ? (fer ? 'bg-violet-50' : 'bg-white') : 'bg-slate-50 opacity-50'}">
             <span class="text-xs font-bold ${key === todayKey ? 'bg-drager-500 text-white rounded-full w-5 h-5 flex items-center justify-center' : 'text-slate-600'}">${d.getDate()}</span>
-            ${chips}${more}${dots}
+            ${ferLabel}${chips}${more}${dots}
           </button>`);
       }
       document.getElementById('cal-grid').innerHTML = cells.join('');
@@ -1697,8 +1772,9 @@
       document.getElementById('day-title').textContent =
         sel.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
       const restantes = list.filter(t => !t.fait).length;
-      document.getElementById('day-sub').textContent = list.length
-        ? `${list.length} tâche${list.length > 1 ? 's' : ''} · ${restantes} à faire` : 'Aucune tâche';
+      const ferSel = ferieDu(sel);
+      document.getElementById('day-sub').textContent = [ferSel ? `Férié : ${ferSel.nom}` : '', list.length
+        ? `${list.length} tâche${list.length > 1 ? 's' : ''} · ${restantes} à faire` : 'Aucune tâche'].filter(Boolean).join(' · ');
 
       document.getElementById('day-taches').innerHTML = list.map(t => `
         <div class="border rounded-lg p-3 ${t.fait ? 'bg-slate-50' : 'bg-white'}">
