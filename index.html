@@ -47,7 +47,13 @@
       body.printing > *:not(.print-doc.active) { display: none !important; }
       body.printing .print-doc.active { display: block !important; }
     }
-    @page { size: A4; margin: 14mm 13mm; }
+    /* Marges de page à zéro : le navigateur n'a plus de place pour imprimer
+       l'adresse web, la date et le titre. Les marges sont recréées dans le document. */
+    @page { size: A4; margin: 0; }
+    .print-doc .ph-pagewrap { width: 100%; border-collapse: collapse; }
+    .print-doc .ph-pagewrap > * > tr > td { padding: 0 13mm; border: none; }
+    .print-doc .ph-pagewrap > thead > tr > td { height: 13mm; padding: 0; }
+    .print-doc .ph-pagewrap > tfoot > tr > td { height: 12mm; padding: 0; }
 
     /* Relevé d'heures (modèle B + 3 cadres) */
     .print-doc { display: none; font-family: Arial, Helvetica, sans-serif; color: #1b2433; font-size: 10.5pt; line-height: 1.4; }
@@ -1066,7 +1072,7 @@
 
       const supp = mb.done - mb.due;
       const who = [p.nom, p.fonction, p.employeur].filter(Boolean).map(escapeHtml).join(' · ');
-      document.getElementById('print-heures').innerHTML = `
+      document.getElementById('print-heures').innerHTML = pageWrap(`
         <div class="ph-head">
           <div><div class="logo-drager" role="img" aria-label="Dräger"></div>
             <div class="ph-title">Relevé des heures prestées</div></div>
@@ -1083,9 +1089,15 @@
         <div class="ph-foot">
           <span>Solde au ${soldeAu.toLocaleDateString('fr-BE')} : ${signed(yb.done - yb.due)} · Congés ${y} : ${congesPris(y)} j pris sur ${String(Number(p.congesAnnuels) || 0).replace('.', ',')} j</span>
           <span>Imprimé le ${new Date().toLocaleDateString('fr-BE')}</span>
-        </div>`;
+        </div>`);
     }
     window.buildPrintHeures = buildPrintHeures;
+
+    // Les lignes d'en-tête et de pied de ce tableau se répètent sur chaque page imprimée :
+    // elles servent de marges haute et basse sur toutes les pages
+    const pageWrap = (html) => `<table class="ph-pagewrap">
+      <thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot>
+      <tbody><tr><td>${html}</td></tr></tbody></table>`;
 
     // Imprime un seul document : on masque le reste de la page le temps de l'impression
     function printDoc(id) {
@@ -1453,7 +1465,7 @@
       const scope = clientFilter
         ? escapeHtml(clientFilter)
         : `Tous les clients${nbClients > 1 ? ` (${nbClients})` : ''}`;
-      document.getElementById('print-clients').innerHTML = `
+      document.getElementById('print-clients').innerHTML = pageWrap(`
         <div class="ph-head">
           <div><div class="logo-drager" role="img" aria-label="Dräger"></div>
             <div class="ph-title">Inventaire mensuel des prestations</div></div>
@@ -1484,7 +1496,7 @@
         <div class="ph-foot">
           <span>${who}</span>
           <span>Imprimé le ${new Date().toLocaleDateString('fr-BE')}</span>
-        </div>`;
+        </div>`);
     }
     window.buildPrintClients = buildPrintClients;
     window.printClients = function() { buildPrintClients(); printDoc('print-clients'); };
