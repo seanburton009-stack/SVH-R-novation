@@ -591,6 +591,30 @@
     </form>
   </div>
 
+  <!-- MODALE ITINÉRAIRE GPS -->
+  <div id="modal-gps" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-start gap-3">
+        <div>
+          <h3 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-location-arrow mr-2 text-drager-600"></i>Itinéraire</h3>
+          <p class="text-sm text-slate-600 mt-1" id="gps-adresse"></p>
+        </div>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="grid gap-2">
+        <button onclick="launchGps('google')" class="flex items-center gap-3 border rounded-xl px-4 py-3 hover:bg-slate-50 text-left font-semibold text-slate-800">
+          <i class="fa-solid fa-map-location-dot text-xl text-emerald-600 w-6 text-center"></i>Google Maps</button>
+        <button onclick="launchGps('waze')" class="flex items-center gap-3 border rounded-xl px-4 py-3 hover:bg-slate-50 text-left font-semibold text-slate-800">
+          <i class="fa-brands fa-waze text-xl text-sky-500 w-6 text-center"></i>Waze</button>
+        <button onclick="launchGps('apple')" id="gps-apple" class="hidden flex items-center gap-3 border rounded-xl px-4 py-3 hover:bg-slate-50 text-left font-semibold text-slate-800">
+          <i class="fa-brands fa-apple text-xl text-slate-700 w-6 text-center"></i>Plans (Apple)</button>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-slate-600">
+        <input type="checkbox" id="gps-remember" class="w-4 h-4 accent-drager-600"> Toujours utiliser cette application sur cet appareil
+      </label>
+    </div>
+  </div>
+
   <!-- MODALE TÂCHE -->
   <div id="modal-tache" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
     <form onsubmit="saveTache(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
@@ -634,6 +658,7 @@
       </label>
       <div class="flex gap-2 pt-1">
         <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
+ <button type="button" id="tk-gps" onclick="openGps(null, document.getElementById('tk-lieu-info').value)" class="hidden px-4 bg-drager-50 hover:bg-drager-100 text-drager-700 font-semibold rounded-lg text-sm" title="Itinéraire GPS"><i class="fa-solid fa-location-arrow"></i></button>
  <button type="button" id="tk-print" onclick="printTache(document.getElementById('tk-id').value)" class="hidden px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm" title="Imprimer le bon de livraison"><i class="fa-solid fa-print"></i></button>
         <button type="button" id="tk-delete" onclick="deleteTache()" class="hidden px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-sm">Supprimer</button>
       </div>
@@ -689,6 +714,16 @@
             <input type="number" id="pf-pause" min="0" step="5" class="w-full px-2 py-2 border rounded-lg text-sm mt-1">
           </div>
         </div>
+      </div>
+
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Application GPS (sur cet appareil)</label>
+        <select id="pf-gps" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white">
+          <option value="">Demander à chaque fois</option>
+          <option value="google">Google Maps</option>
+          <option value="waze">Waze</option>
+          <option value="apple">Plans (Apple)</option>
+        </select>
       </div>
 
       <button type="submit" class="w-full bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer le profil</button>
@@ -1285,6 +1320,7 @@
       document.getElementById('pf-employeur').value = p.employeur || '';
       document.getElementById('pf-fonction').value = p.fonction || '';
       document.getElementById('pf-nom').value = p.nom || '';
+      document.getElementById('pf-gps').value = gpsPref();
       document.getElementById('pf-conges').value = p.congesAnnuels ?? 20;
       document.getElementById('pf-start').value = p.debutDefaut || '';
       document.getElementById('pf-end').value = p.finDefaut || '';
@@ -1306,6 +1342,7 @@
 
     window.saveProfil = async function(e) {
       e.preventDefault();
+      setGpsPref(document.getElementById('pf-gps').value);
       if (!currentUser) return;
       const data = {
         employeur: document.getElementById('pf-employeur').value.trim(),
@@ -1676,8 +1713,12 @@
               ${(t.produits || []).length ? `<p class="text-xs text-slate-600 mt-0.5"><i class="fa-solid fa-truck mr-1"></i>${produitsTxt(t)}</p>` : ''}
               ${t.note ? `<p class="text-xs text-slate-400 italic mt-0.5">${escapeHtml(t.note)}</p>` : ''}
             </div>
-            <button onclick="printTache('${t.id}')" title="Imprimer le bon de livraison"
-              class="shrink-0 w-8 h-8 rounded-lg text-slate-400 hover:text-drager-600 hover:bg-drager-50"><i class="fa-solid fa-print"></i></button>
+            <div class="shrink-0 flex flex-col gap-1">
+              ${t.lieuInfo ? `<button onclick="openGps('${t.id}')" title="Itinéraire GPS"
+                class="w-8 h-8 rounded-lg text-drager-600 bg-drager-50 hover:bg-drager-100"><i class="fa-solid fa-location-arrow"></i></button>` : ''}
+              <button onclick="printTache('${t.id}')" title="Imprimer le bon de livraison"
+                class="w-8 h-8 rounded-lg text-slate-400 hover:text-drager-600 hover:bg-drager-50"><i class="fa-solid fa-print"></i></button>
+            </div>
           </div>
         </div>`).join('') || '<p class="text-sm text-slate-400 text-center py-4">Double-cliquez sur un jour ou utilisez « Ajouter ».</p>';
     }
@@ -1699,6 +1740,7 @@
       document.getElementById('tache-modal-title').textContent = t ? 'Modifier la tâche' : 'Nouvelle tâche';
       document.getElementById('tk-delete').classList.toggle('hidden', !t);
       document.getElementById('tk-print').classList.toggle('hidden', !t);
+      document.getElementById('tk-gps').classList.toggle('hidden', !(t && t.lieuInfo));
       openModal('modal-tache');
       setTimeout(() => document.getElementById('tk-client').focus(), 50);
     };
@@ -1727,6 +1769,40 @@
     window.toggleTache = async function(id) {
       const t = window.store.taches.find(x => x.id === id);
       if (t) await window.dbSaveItem('taches', { ...t, fait: !t.fait });
+    };
+
+    // --- Itinéraire GPS (Google Maps, Waze ou Plans) ---
+    const gpsPref = () => { try { return localStorage.getItem('svh-gps') || ''; } catch (e) { return ''; } };
+    const setGpsPref = (v) => { try { v ? localStorage.setItem('svh-gps', v) : localStorage.removeItem('svh-gps'); } catch (e) {} };
+    const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+    let gpsAdresse = '';
+
+    // Nettoie l'adresse : retire les morceaux répétés (« Poverstraat 75, Poverstraat 75, 1731 Asse »)
+    const cleanAdresse = (a) => [...new Set(String(a || '').split(',').map(x => x.trim()).filter(Boolean))].join(', ');
+
+    window.openGps = function(id, adresse) {
+      const t = id ? window.store.taches.find(x => x.id === id) : null;
+      gpsAdresse = cleanAdresse(t ? t.lieuInfo : adresse);
+      if (!gpsAdresse) return alert("Aucune adresse dans la ligne d'infos de cette tâche.");
+      const pref = gpsPref();
+      if (pref && (pref !== 'apple' || isApple)) return launchGps(pref);
+      closeModals();
+      document.getElementById('gps-adresse').textContent = gpsAdresse;
+      document.getElementById('gps-apple').classList.toggle('hidden', !isApple);
+      document.getElementById('gps-remember').checked = false;
+      openModal('modal-gps');
+    };
+
+    window.launchGps = function(app) {
+      if (document.getElementById('gps-remember').checked) setGpsPref(app);
+      const q = encodeURIComponent(gpsAdresse);
+      const url = {
+        google: `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`,
+        waze: `https://waze.com/ul?q=${q}&navigate=yes`,
+        apple: `https://maps.apple.com/?daddr=${q}&dirflg=d`
+      }[app];
+      closeModals();
+      window.open(url, '_blank');
     };
 
     // --- Bon de livraison imprimable (une tâche) ---
