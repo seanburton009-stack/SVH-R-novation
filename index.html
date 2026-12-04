@@ -87,6 +87,18 @@
     .print-doc .ph-journal th { text-align: left; font-size: 8.5pt; color: #5a6478; font-weight: normal; padding: 5px 6px 3px; }
     .print-doc .ph-journal th.r { text-align: right; }
     .print-doc .ph-journal td.day { width: 9%; }
+    .print-doc .bl-cards { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; margin: 14px 0; }
+    .print-doc .bl-card { background: #e8f3fb; border-radius: 4px; padding: 10px 12px; }
+    .print-doc .bl-card span { display: block; font-size: 8.5pt; color: #00548f; }
+    .print-doc .bl-card b { display: block; color: #002766; font-size: 12pt; }
+    .print-doc .bl-card b.big { font-size: 15pt; }
+    .print-doc .bl-card small { display: block; color: #5a6478; font-size: 9pt; margin-top: 2px; }
+    .print-doc td.c, .print-doc th.c { text-align: center; }
+    .print-doc .cb { display: inline-block; width: 13px; height: 13px; border: 1px solid #8a93a6; border-radius: 2px; }
+    .print-doc .bl-note { font-size: 9.5pt; color: #5a6478; margin-top: 10px; }
+    .print-doc .bl-sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+    .print-doc .bl-sig { border: 1px solid #b9c3d3; border-radius: 4px; height: 80px; padding: 6px 9px; font-size: 9pt; color: #5a6478; }
+    .print-doc .bl-recu { display: flex; justify-content: space-between; margin-top: 10px; font-size: 9pt; color: #5a6478; }
     .print-doc .pos { color: #1d7a4a; } .print-doc .neg { color: #b3261e; }
     .print-doc .ph-foot { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 6px; border-top: 1px solid #d5dce7; font-size: 8.5pt; color: #5a6478; }
   </style>
@@ -488,6 +500,7 @@
   <!-- RELEVÉ D'HEURES IMPRIMABLE (rempli au moment d'imprimer) -->
   <div id="print-heures" class="print-doc"></div>
   <div id="print-clients" class="print-doc"></div>
+  <div id="print-tache" class="print-doc"></div>
 
   <!-- MODALE LISTES CONFIGURABLES -->
   <div id="modal-catalogue" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
@@ -562,6 +575,7 @@
       </label>
       <div class="flex gap-2 pt-1">
         <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
+ <button type="button" id="tk-print" onclick="printTache(document.getElementById('tk-id').value)" class="hidden px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm" title="Imprimer le bon de livraison"><i class="fa-solid fa-print"></i></button>
         <button type="button" id="tk-delete" onclick="deleteTache()" class="hidden px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-sm">Supprimer</button>
       </div>
     </form>
@@ -1602,6 +1616,8 @@
               ${(t.produits || []).length ? `<p class="text-xs text-slate-600 mt-0.5"><i class="fa-solid fa-truck mr-1"></i>${produitsTxt(t)}</p>` : ''}
               ${t.note ? `<p class="text-xs text-slate-400 italic mt-0.5">${escapeHtml(t.note)}</p>` : ''}
             </div>
+            <button onclick="printTache('${t.id}')" title="Imprimer le bon de livraison"
+              class="shrink-0 w-8 h-8 rounded-lg text-slate-400 hover:text-drager-600 hover:bg-drager-50"><i class="fa-solid fa-print"></i></button>
           </div>
         </div>`).join('') || '<p class="text-sm text-slate-400 text-center py-4">Double-cliquez sur un jour ou utilisez « Ajouter ».</p>';
     }
@@ -1622,6 +1638,7 @@
       (t?.produits || []).forEach(l => addLineTo('tk-produits', 'produits', l.nom, l.qte));
       document.getElementById('tache-modal-title').textContent = t ? 'Modifier la tâche' : 'Nouvelle tâche';
       document.getElementById('tk-delete').classList.toggle('hidden', !t);
+      document.getElementById('tk-print').classList.toggle('hidden', !t);
       openModal('modal-tache');
       setTimeout(() => document.getElementById('tk-client').focus(), 50);
     };
@@ -1650,6 +1667,53 @@
     window.toggleTache = async function(id) {
       const t = window.store.taches.find(x => x.id === id);
       if (t) await window.dbSaveItem('taches', { ...t, fait: !t.fait });
+    };
+
+    // --- Bon de livraison imprimable (une tâche) ---
+    function buildPrintTache(t) {
+      const p = window.profil;
+      const d = fromKey(t.date);
+      const dateLong = d.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+        .replace(/^./, c => c.toUpperCase());
+      const who = [p.nom, p.fonction].filter(Boolean).map(escapeHtml).join(' · ');
+      const produits = t.produits || [];
+      const total = produits.reduce((s, l) => s + (Number(l.qte) || 0), 0);
+      document.getElementById('print-tache').innerHTML = pageWrap(`
+        <div class="ph-head">
+          <div><div class="logo-drager" role="img" aria-label="Dräger"></div>
+            <div class="ph-title">Bon de livraison</div></div>
+          <div><div class="ph-month">${dateLong}</div>
+            <div class="ph-who">${[t.heure ? `Prévu à ${t.heure}` : '', who].filter(Boolean).join(' · ')}</div></div>
+        </div>
+        <div class="bl-cards">
+          <div class="bl-card"><span>Client</span><b class="big">${escapeHtml(clientDe(t)) || '—'}</b>
+            ${t.lieuInfo ? `<small>${escapeHtml(t.lieuInfo)}</small>` : ''}</div>
+          <div class="bl-card"><span>Désignation</span><b>${escapeHtml(t.lieu || '') || '—'}</b></div>
+        </div>
+        <table class="ph-inv">
+          <thead><tr><th>Produit</th><th class="r" style="width:22%">Quantité</th><th class="c" style="width:14%">Reçu</th></tr></thead>
+          <tbody>${produits.length
+            ? produits.map(l => `<tr><td>${escapeHtml(l.nom)}</td><td class="r">${l.qte}</td><td class="c"><span class="cb"></span></td></tr>`).join('')
+            : '<tr><td class="muted" colspan="3">Aucun produit</td></tr>'}</tbody>
+          <tfoot><tr><td>Total</td><td class="r">${total}</td><td></td></tr></tfoot>
+        </table>
+        ${t.note ? `<div class="bl-note">Remarque : ${escapeHtml(t.note)}</div>` : ''}
+        <div class="bl-sigs">
+          <div class="bl-sig">Nom et signature du réceptionnaire</div>
+          <div class="bl-sig">Signature du livreur</div>
+        </div>
+        <div class="bl-recu">
+          <span>Reçu le ____ / ____ / ________ à ____ h ____</span>
+          <span>Imprimé le ${new Date().toLocaleDateString('fr-BE')}</span>
+        </div>`);
+    }
+    window.buildPrintTache = buildPrintTache;
+    window.printTache = function(id) {
+      const t = window.store.taches.find(x => x.id === id);
+      if (!t) return;
+      closeModals();
+      buildPrintTache(t);
+      printDoc('print-tache');
     };
 
     window.deleteTache = async function() {
