@@ -559,8 +559,15 @@
         <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div>
-        <label class="text-xs font-bold text-slate-600 uppercase">Client</label>
-        <select id="tr-client" onchange="updateTransportsField()" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white"></select>
+        <div class="flex justify-between items-baseline">
+          <label class="text-xs font-bold text-slate-600 uppercase">Clients</label>
+          <span class="text-xs space-x-2">
+            <button type="button" onclick="setAllTransportClients(true)" class="text-drager-700 hover:underline">Tout cocher</button>
+            <button type="button" onclick="setAllTransportClients(false)" class="text-drager-700 hover:underline">Tout décocher</button>
+          </span>
+        </div>
+        <div id="tr-clients" class="mt-1 border rounded-lg p-2 max-h-44 overflow-y-auto grid grid-cols-2 gap-x-3 gap-y-1"></div>
+        <p class="text-xs text-slate-400 mt-1" id="tr-clients-hint">Aucune case cochée = tous les clients.</p>
       </div>
       <div id="tr-nb-wrap" class="hidden bg-drager-50 border border-drager-100 rounded-lg p-3">
         <label class="text-xs font-bold text-navy-900 uppercase">Transports à facturer</label>
@@ -1784,13 +1791,22 @@
         label: `${MOIS_LONGS[ref.getMonth()].replace(/^./, c => c.toUpperCase())} ${ref.getFullYear()}`, sub: '' };
     }
 
+    const checkedTransportClients = () =>
+      [...document.querySelectorAll('#tr-clients input:checked')].map(i => i.value);
+
+    window.setAllTransportClients = function(on) {
+      document.querySelectorAll('#tr-clients input').forEach(i => { i.checked = on; });
+      updateTransportsField(true);
+    };
+
     window.openTransports = function() {
       const clients = [...new Set([...window.catalogue.clients, ...window.store.taches.map(clientDe).filter(Boolean)])]
         .sort((a, b) => a.localeCompare(b, 'fr'));
-      const sel = document.getElementById('tr-client');
-      const cur = sel.value;
-      sel.innerHTML = '<option value="">Tous les clients</option>' +
-        clients.map(c => `<option value="${escapeHtml(c)}" ${c === cur ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+      const cur = new Set(checkedTransportClients());
+      document.getElementById('tr-clients').innerHTML = clients.map(c => `
+        <label class="flex items-center gap-2 text-sm py-0.5 cursor-pointer min-w-0">
+          <input type="checkbox" value="${escapeHtml(c)}" ${cur.has(c) ? 'checked' : ''} onchange="updateTransportsField(true)" class="w-4 h-4 accent-drager-600 shrink-0">
+          <span class="truncate">${escapeHtml(c)}</span></label>`).join('');
       const ref = fromKey(window.selectedDay || toKey(new Date()));
       document.getElementById('tr-label-mois').textContent = `${MOIS_LONGS[ref.getMonth()].replace(/^./, c => c.toUpperCase())} ${ref.getFullYear()}`;
       document.getElementById('tr-label-semaine').textContent = `Semaine ${isoWeek(mondayOf(ref))}`;
@@ -1799,31 +1815,39 @@
     };
 
     function transportsSelection() {
-      const client = document.getElementById('tr-client').value;
+      const all = document.querySelectorAll('#tr-clients input').length;
+      let selected = checkedTransportClients();
+      if (selected.length === all) selected = [];           // tout coché = tous les clients
+      const client = selected.length === 1 ? selected[0] : '';  // un seul = résumé détaillé
+      const filter = new Set(selected);
       const onlyDone = document.getElementById('tr-fait').checked;
       const per = transportsPeriod();
       const from = toKey(per.start), to = toKey(per.end);
       const list = window.store.taches
-        .filter(t => t.date >= from && t.date <= to && (!client || clientDe(t) === client) && (!onlyDone || t.fait))
+        .filter(t => t.date >= from && t.date <= to && (!filter.size || filter.has(clientDe(t))) && (!onlyDone || t.fait))
         .sort((a, b) => (a.date + (a.heure || '99')).localeCompare(b.date + (b.heure || '99')));
-      return { client, onlyDone, per, list };
+      return { client, selected, onlyDone, per, list };
     }
 
     // Champ « Transports à facturer » : seulement pour un client, prérempli avec les jours de transport
     window.updateTransportsField = function(selectionChanged = false) {
-      const { client, list } = transportsSelection();
+      const { client, selected, list } = transportsSelection();
+      document.getElementById('tr-clients-hint').textContent = client
+        ? `Résumé détaillé de ${client}.`
+        : selected.length ? `${selected.length} clients sélectionnés : tableau groupé.`
+        : checkedTransportClients().length ? 'Tous les clients.' : 'Aucune case cochée = tous les clients.';
       const wrap = document.getElementById('tr-nb-wrap');
       const input = document.getElementById('tr-nb');
       wrap.classList.toggle('hidden', !client);
       if (!client) return;
-      if (selectionChanged || !input.dataset.edited || document.activeElement?.id === 'tr-client') {
+      if (selectionChanged || !input.dataset.edited) {
         input.value = new Set(list.map(t => t.date)).size;
         delete input.dataset.edited;
       }
     };
 
     function buildPrintTransports() {
-      const { client, onlyDone, per, list } = transportsSelection();
+      const { client, selected, onlyDone, per, list } = transportsSelection();
 
       // Colonnes : les produits réellement transportés, dans l'ordre de ta liste « Produits à livrer »
       const order = window.catalogue.produits || [];
@@ -1902,7 +1926,9 @@
           <div><div class="logo-drager" role="img" aria-label="Dräger"></div>
             <div class="ph-title">Résumé des transports</div></div>
           <div><div class="ph-month">${client ? escapeHtml(client) + ' · ' : ''}${per.label}</div>
-            <div class="ph-who">${[per.sub, client ? escapeHtml(adresse) : 'Tous les clients'].filter(Boolean).join(' · ')}</div></div>
+            <div class="ph-who">${[per.sub, client ? escapeHtml(adresse)
+              : selected.length ? (selected.length <= 4 ? selected.map(escapeHtml).join(', ') : `${selected.length} clients`) : 'Tous les clients'
+            ].filter(Boolean).join(' · ')}</div></div>
         </div>
         ${boxes}
         ${list.length ? `
