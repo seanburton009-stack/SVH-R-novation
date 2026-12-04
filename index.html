@@ -63,6 +63,7 @@
     .print-doc .ph-month { font-size: 15pt; font-weight: bold; color: #002766; text-align: right; }
     .print-doc .ph-who { font-size: 9pt; color: #5a6478; text-align: right; }
     .print-doc .ph-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
+    .print-doc .ph-boxes.four { grid-template-columns: repeat(4, 1fr); }
     .print-doc .ph-box { background: #e8f3fb; border-radius: 4px; padding: 8px 12px; }
     .print-doc .ph-box span { display: block; font-size: 8.5pt; color: #00548f; }
     .print-doc .ph-box b { font-size: 15pt; color: #002766; }
@@ -99,9 +100,23 @@
     .print-doc .bl-sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
     .print-doc .bl-sig { border: 1px solid #b9c3d3; border-radius: 4px; height: 80px; padding: 6px 9px; font-size: 9pt; color: #5a6478; }
     .print-doc .bl-recu { display: flex; justify-content: space-between; margin-top: 10px; font-size: 9pt; color: #5a6478; }
+    .print-doc .tr-table th { vertical-align: bottom; line-height: 1.2; }
+    .print-doc .tr-table th.r, .print-doc .tr-table td.r { text-align: right; }
+    .print-doc .tr-table td { font-size: 9.5pt; }
+    .print-doc .tr-table td.tt { font-weight: bold; }
+    .print-doc .tr-table td.z { color: #b9c3d3; }
+    .print-doc .tr-table tbody.grp { break-inside: avoid; page-break-inside: avoid; }
+    .print-doc .tr-table tbody tr:nth-child(even) td { background: none; }
+    .print-doc .tr-table tr.grp-h td { background: #e8f3fb !important; color: #002766; font-weight: bold; font-size: 10.5pt; padding-top: 7px; border-bottom: none; }
+    .print-doc .tr-table td.ind { padding-left: 16px; white-space: nowrap; }
+    .print-doc .tr-table td.ind.des { white-space: normal; min-width: 55mm; }
+    .print-doc .tr-table .grp-n { font-weight: normal; font-size: 8.5pt; color: #5a6478; margin-left: 6px; }
+    .print-doc .tr-table tr.grp-t td { font-weight: bold; color: #002766; border-top: 1.5px solid #002766; border-bottom: none; padding-bottom: 8px; }
+    .print-doc .tr-table tfoot tr.grand td { background: #002766; color: #fff; border: none; }
     .print-doc .pos { color: #1d7a4a; } .print-doc .neg { color: #b3261e; }
     .print-doc .ph-foot { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 6px; border-top: 1px solid #d5dce7; font-size: 8.5pt; color: #5a6478; }
   </style>
+  <style id="page-orient"></style>
 </head>
 <body class="bg-[#f2f5fa] text-slate-800 font-sans min-h-screen flex flex-col">
 
@@ -451,7 +466,10 @@
             <h2 class="text-xl font-black text-navy-900">Mes tâches</h2>
             <p class="text-xs text-slate-500">Livraisons et choses à faire, jour par jour</p>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openTransports()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
+              <i class="fa-solid fa-truck mr-1.5 text-drager-600"></i>Résumé transports
+            </button>
             <button onclick="openCatalogue()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
               <i class="fa-solid fa-list mr-1.5 text-drager-600"></i>Configurer les listes
             </button>
@@ -501,6 +519,7 @@
   <div id="print-heures" class="print-doc"></div>
   <div id="print-clients" class="print-doc"></div>
   <div id="print-tache" class="print-doc"></div>
+  <div id="print-transports" class="print-doc"></div>
 
   <!-- MODALE LISTES CONFIGURABLES -->
   <div id="modal-catalogue" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
@@ -529,6 +548,39 @@
         </div>
       </div>
       <button type="submit" class="w-full bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer les listes</button>
+    </form>
+  </div>
+
+  <!-- MODALE RÉSUMÉ DES TRANSPORTS -->
+  <div id="modal-transports" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <form onsubmit="event.preventDefault(); printTransports()" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-truck mr-2 text-drager-600"></i>Résumé des transports</h3>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Client</label>
+        <select id="tr-client" onchange="updateTransportsField()" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white"></select>
+      </div>
+      <div id="tr-nb-wrap" class="hidden bg-drager-50 border border-drager-100 rounded-lg p-3">
+        <label class="text-xs font-bold text-navy-900 uppercase">Transports à facturer</label>
+        <input type="number" id="tr-nb" min="0" step="1" oninput="this.dataset.edited='1'" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white">
+        <p class="text-xs text-slate-500 mt-1">Prérempli avec le nombre de jours de transport. Corrige-le si plusieurs livraisons sont parties en un seul transport.</p>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Période</label>
+        <div class="grid grid-cols-2 gap-2 mt-1">
+          <label class="flex items-center gap-2 border rounded-lg px-3 py-2 text-sm cursor-pointer"><input type="radio" name="tr-periode" value="mois" checked onchange="updateTransportsField(true)" class="accent-drager-600"> <span id="tr-label-mois">Mois</span></label>
+          <label class="flex items-center gap-2 border rounded-lg px-3 py-2 text-sm cursor-pointer"><input type="radio" name="tr-periode" value="semaine" onchange="updateTransportsField(true)" class="accent-drager-600"> <span id="tr-label-semaine">Semaine</span></label>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">Basé sur le jour sélectionné dans le calendrier.</p>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-slate-700">
+        <input type="checkbox" id="tr-fait" checked onchange="updateTransportsField(true)" class="w-4 h-4 accent-emerald-600"> Uniquement les tâches terminées
+      </label>
+      <button type="submit" class="w-full bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">
+        <i class="fa-solid fa-print mr-1.5"></i>Imprimer
+      </button>
     </form>
   </div>
 
@@ -1114,7 +1166,8 @@
       <tbody><tr><td>${html}</td></tr></tbody></table>`;
 
     // Imprime un seul document : on masque le reste de la page le temps de l'impression
-    function printDoc(id) {
+    function printDoc(id, landscape = false) {
+      document.getElementById('page-orient').textContent = landscape ? '@page { size: A4 landscape; }' : '';
       document.querySelectorAll('.print-doc').forEach(el => el.classList.toggle('active', el.id === id));
       document.body.classList.add('printing');
       const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
@@ -1714,6 +1767,161 @@
       closeModals();
       buildPrintTache(t);
       printDoc('print-tache');
+    };
+
+    // --- Résumé des transports (modèle B : une ligne par livraison, une colonne par produit) ---
+    function transportsPeriod() {
+      const ref = fromKey(window.selectedDay || toKey(new Date()));
+      const mode = document.querySelector('input[name="tr-periode"]:checked')?.value || 'mois';
+      if (mode === 'semaine') {
+        const start = mondayOf(ref);
+        return { mode, start, end: addDays(start, 6),
+          label: `Semaine ${isoWeek(start)}`,
+          sub: `${start.getDate()} ${MOIS_COURTS[start.getMonth()]} – ${addDays(start, 6).getDate()} ${MOIS_COURTS[addDays(start, 6).getMonth()]} ${addDays(start, 6).getFullYear()}` };
+      }
+      const start = new Date(ref.getFullYear(), ref.getMonth(), 1);
+      return { mode, start, end: new Date(ref.getFullYear(), ref.getMonth() + 1, 0),
+        label: `${MOIS_LONGS[ref.getMonth()].replace(/^./, c => c.toUpperCase())} ${ref.getFullYear()}`, sub: '' };
+    }
+
+    window.openTransports = function() {
+      const clients = [...new Set([...window.catalogue.clients, ...window.store.taches.map(clientDe).filter(Boolean)])]
+        .sort((a, b) => a.localeCompare(b, 'fr'));
+      const sel = document.getElementById('tr-client');
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">Tous les clients</option>' +
+        clients.map(c => `<option value="${escapeHtml(c)}" ${c === cur ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+      const ref = fromKey(window.selectedDay || toKey(new Date()));
+      document.getElementById('tr-label-mois').textContent = `${MOIS_LONGS[ref.getMonth()].replace(/^./, c => c.toUpperCase())} ${ref.getFullYear()}`;
+      document.getElementById('tr-label-semaine').textContent = `Semaine ${isoWeek(mondayOf(ref))}`;
+      updateTransportsField(true);
+      openModal('modal-transports');
+    };
+
+    function transportsSelection() {
+      const client = document.getElementById('tr-client').value;
+      const onlyDone = document.getElementById('tr-fait').checked;
+      const per = transportsPeriod();
+      const from = toKey(per.start), to = toKey(per.end);
+      const list = window.store.taches
+        .filter(t => t.date >= from && t.date <= to && (!client || clientDe(t) === client) && (!onlyDone || t.fait))
+        .sort((a, b) => (a.date + (a.heure || '99')).localeCompare(b.date + (b.heure || '99')));
+      return { client, onlyDone, per, list };
+    }
+
+    // Champ « Transports à facturer » : seulement pour un client, prérempli avec les jours de transport
+    window.updateTransportsField = function(selectionChanged = false) {
+      const { client, list } = transportsSelection();
+      const wrap = document.getElementById('tr-nb-wrap');
+      const input = document.getElementById('tr-nb');
+      wrap.classList.toggle('hidden', !client);
+      if (!client) return;
+      if (selectionChanged || !input.dataset.edited || document.activeElement?.id === 'tr-client') {
+        input.value = new Set(list.map(t => t.date)).size;
+        delete input.dataset.edited;
+      }
+    };
+
+    function buildPrintTransports() {
+      const { client, onlyDone, per, list } = transportsSelection();
+
+      // Colonnes : les produits réellement transportés, dans l'ordre de ta liste « Produits à livrer »
+      const order = window.catalogue.produits || [];
+      const rank = (n) => { const i = order.indexOf(n); return i < 0 ? 1e6 : i; };
+      const produits = [...new Set(list.flatMap(t => (t.produits || []).map(l => l.nom)))]
+        .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'fr'));
+      const qte = (t, nom) => (t.produits || []).filter(l => l.nom === nom).reduce((s, l) => s + (Number(l.qte) || 0), 0);
+      const colTotals = produits.map(n => list.reduce((s, t) => s + qte(t, n), 0));
+      const total = colTotals.reduce((a, b) => a + b, 0);
+      const jours = new Set(list.map(t => t.date)).size;
+      const landscape = produits.length > (client ? 5 : 7);
+
+      // Adresse affichée sous le client : la ligne d'infos la plus fréquente
+      let adresse = '';
+      if (client) {
+        const freq = {};
+        list.forEach(t => { if (t.lieuInfo) freq[t.lieuInfo] = (freq[t.lieuInfo] || 0) + 1; });
+        adresse = Object.entries(freq).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+      }
+      const p = window.profil;
+      const who = [p.nom, p.fonction].filter(Boolean).map(escapeHtml).join(' · ');
+      const dateLabel = (k) => fromKey(k).toLocaleDateString('fr-BE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+      const cell = (q) => q ? `<td class="r">${q}</td>` : '<td class="r z">–</td>';
+
+      // Regroupement par client (ordre de ta liste de clients), puis une ligne par date
+      const corder = window.catalogue.clients || [];
+      const crank = (c) => { const i = corder.indexOf(c); return i < 0 ? 1e6 : i; };
+      const clients = [...new Set(list.map(clientDe))].sort((a, b) => crank(a) - crank(b) || a.localeCompare(b, 'fr'));
+      // Vue d'un seul client : une section par date, une ligne par livraison avec sa désignation
+      const bodyClient = () => {
+        const dates = [...new Set(list.map(t => t.date))].sort();
+        return dates.map(d => {
+          const td = list.filter(t => t.date === d);
+          const lignes = td.map(t => {
+            const q = produits.map(n => qte(t, n));
+            return `<tr><td class="ind des">${escapeHtml(t.lieu || '') || '<span class="muted">—</span>'}
+                ${t.lieuInfo && t.lieuInfo !== adresse ? `<div class="muted" style="font-size:8.5pt">${escapeHtml(t.lieuInfo)}</div>` : ''}</td>
+              ${q.map(cell).join('')}<td class="r tt">${q.reduce((a, b) => a + b, 0)}</td></tr>`;
+          }).join('');
+          const tot = produits.map(n => td.reduce((s, t) => s + qte(t, n), 0));
+          return `<tbody class="grp">
+            <tr class="grp-h"><td colspan="${produits.length + 2}">${fromKey(d).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase())}
+              ${td.length > 1 ? `<span class="grp-n">${td.length} livraisons</span>` : ''}</td></tr>
+            ${lignes}
+            ${td.length > 1 ? `<tr class="grp-t"><td>Total du jour</td>${tot.map(cell).join('')}<td class="r">${tot.reduce((a, b) => a + b, 0)}</td></tr>` : ''}
+          </tbody>`;
+        }).join('');
+      };
+
+      const body = client ? bodyClient() : clients.map(c => {
+        const tc = list.filter(t => clientDe(t) === c);
+        const dates = [...new Set(tc.map(t => t.date))].sort();
+        const lignes = dates.map(d => {
+          const td = tc.filter(t => t.date === d);
+          const q = produits.map(n => td.reduce((s, t) => s + qte(t, n), 0));
+          const nb = td.length > 1 ? ` <span class="muted">(${td.length} livraisons)</span>` : '';
+          return `<tr><td class="ind">${dateLabel(d)}${nb}</td>${q.map(cell).join('')}<td class="r tt">${q.reduce((a, b) => a + b, 0)}</td></tr>`;
+        }).join('');
+        const tot = produits.map(n => tc.reduce((s, t) => s + qte(t, n), 0));
+        return `<tbody class="grp">
+          <tr class="grp-h"><td colspan="${produits.length + 2}">${escapeHtml(c)}</td></tr>
+          ${lignes}
+          <tr class="grp-t"><td>Total ${escapeHtml(c)}</td>${tot.map(cell).join('')}<td class="r">${tot.reduce((a, b) => a + b, 0)}</td></tr>
+        </tbody>`;
+      }).join('');
+
+      const nbRaw = document.getElementById('tr-nb').value;
+      const nbTransports = nbRaw === '' ? jours : Math.max(0, parseInt(nbRaw, 10) || 0);
+      const boxes = client ? `
+        <div class="ph-boxes">
+          <div class="ph-box dark"><span>Transports à facturer</span><b>${nbTransports}</b></div>
+        </div>` : '<div style="height:12px"></div>';
+
+      document.getElementById('print-transports').innerHTML = pageWrap(`
+        <div class="ph-head">
+          <div><div class="logo-drager" role="img" aria-label="Dräger"></div>
+            <div class="ph-title">Résumé des transports</div></div>
+          <div><div class="ph-month">${client ? escapeHtml(client) + ' · ' : ''}${per.label}</div>
+            <div class="ph-who">${[per.sub, client ? escapeHtml(adresse) : 'Tous les clients'].filter(Boolean).join(' · ')}</div></div>
+        </div>
+        ${boxes}
+        ${list.length ? `
+        <table class="ph-inv tr-table">
+          <thead><tr><th>${client ? 'Désignation' : 'Date'}</th>${produits.map(n => `<th class="r">${escapeHtml(n)}</th>`).join('')}<th class="r">Total</th></tr></thead>
+          ${body}
+          ${clients.length > 1 || client ? `<tfoot><tr class="grand"><td>${client ? 'Total ' + escapeHtml(client) : 'Total général'}</td>${colTotals.map(q => `<td class="r">${q}</td>`).join('')}<td class="r">${total}</td></tr></tfoot>` : ''}
+        </table>` : '<p class="muted">Aucun transport sur cette période.</p>'}
+        <div class="ph-foot">
+          <span>${[who, onlyDone ? 'Tâches terminées uniquement' : 'Toutes les tâches'].filter(Boolean).join(' · ')}</span>
+          <span>Imprimé le ${new Date().toLocaleDateString('fr-BE')}</span>
+        </div>`);
+      return landscape;
+    }
+    window.buildPrintTransports = buildPrintTransports;
+    window.printTransports = function() {
+      const landscape = buildPrintTransports();
+      closeModals();
+      printDoc('print-transports', landscape);
     };
 
     window.deleteTache = async function() {
