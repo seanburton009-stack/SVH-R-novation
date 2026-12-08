@@ -537,6 +537,10 @@
             <p class="text-xs text-slate-500">Base d'appareils, bons de livraison et historique</p>
           </div>
           <div class="flex flex-wrap gap-2">
+            <label class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700 cursor-pointer">
+              <i class="fa-solid fa-file-excel mr-1.5 text-emerald-600"></i>Importer Excel
+              <input type="file" accept=".xlsx,.csv" onchange="importExcelAppareils(event)" class="hidden">
+            </label>
             <button onclick="openAppareil()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
               <i class="fa-solid fa-plus mr-1.5 text-drager-600"></i>Ajouter un appareil
             </button>
@@ -728,7 +732,7 @@
 
   <!-- MODALE APPAREIL -->
   <div id="modal-appareil" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
-    <form onsubmit="saveAppareil(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3">
+    <form onsubmit="saveAppareil(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center">
         <h3 class="text-lg font-bold text-navy-900" id="ap-title">Ajouter un appareil</h3>
         <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -744,15 +748,51 @@
         <datalist id="ap-designations"></datalist>
       </div>
       <div>
-        <label class="text-xs font-bold text-slate-600 uppercase">N° de série</label>
-        <input type="text" id="ap-serie" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 font-mono">
+        <label class="text-xs font-bold text-slate-600 uppercase">N° de série <span class="normal-case font-normal text-slate-400">(facultatif)</span></label>
+        <input type="text" id="ap-serie" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 font-mono">
       </div>
       <p id="ap-error" class="hidden text-xs text-rose-600"></p>
+      <label id="ap-maj-wrap" class="hidden flex items-start gap-2 text-sm text-slate-600">
+        <input type="checkbox" id="ap-maj-bons" class="mt-0.5 w-4 h-4 accent-drager-600">
+        <span>Corriger aussi les bons déjà faits <span class="text-xs text-slate-400">(sinon, ils gardent les infos du jour de la livraison)</span></span>
+      </label>
       <div class="flex gap-2 pt-1">
         <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
         <button type="submit" id="ap-next" onclick="this.form.dataset.next='1'" class="px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm">Enregistrer et suivant</button>
       </div>
+      <div id="ap-hist-wrap" class="hidden border-t pt-3">
+        <p class="text-xs font-bold text-slate-600 uppercase mb-1"><i class="fa-solid fa-clock-rotate-left mr-1 text-drager-600"></i>Historique des livraisons</p>
+        <div id="ap-hist" class="divide-y border rounded-lg"></div>
+      </div>
     </form>
+  </div>
+
+  <!-- MODALE IMPORT EXCEL -->
+  <div id="modal-import" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-start">
+        <div>
+          <h3 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-file-excel mr-2 text-emerald-600"></i>Importer des appareils</h3>
+          <p class="text-sm text-slate-500" id="im-fichier"></p>
+        </div>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div><label class="text-xs font-bold text-slate-600 uppercase">N° d'identification</label><select id="im-col-ident" onchange="renderImport()" class="w-full px-2 py-2 border rounded-lg text-sm mt-1 bg-white"></select></div>
+        <div><label class="text-xs font-bold text-slate-600 uppercase">Désignation</label><select id="im-col-designation" onchange="renderImport()" class="w-full px-2 py-2 border rounded-lg text-sm mt-1 bg-white"></select></div>
+        <div><label class="text-xs font-bold text-slate-600 uppercase">N° de série</label><select id="im-col-serie" onchange="renderImport()" class="w-full px-2 py-2 border rounded-lg text-sm mt-1 bg-white"></select></div>
+      </div>
+      <p class="text-xs text-slate-400">Les colonnes sont reconnues automatiquement : vérifie-les et corrige si besoin.</p>
+      <div class="flex flex-wrap gap-2 text-xs" id="im-stats"></div>
+      <label class="flex items-center gap-2 text-sm text-slate-700">
+        <input type="checkbox" id="im-maj" onchange="renderImport()" class="w-4 h-4 accent-drager-600"> Mettre à jour les appareils déjà dans la base (même n° d'identification)
+      </label>
+      <div class="overflow-x-auto border rounded-lg">
+        <table class="w-full text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="text-left px-2 py-1.5">Statut</th><th class="text-left px-2 py-1.5">N° d'identification</th><th class="text-left px-2 py-1.5">Désignation</th><th class="text-left px-2 py-1.5">N° de série</th></tr></thead>
+          <tbody id="im-apercu" class="divide-y divide-slate-100"></tbody></table>
+      </div>
+      <button type="button" id="im-go" onclick="confirmImport()" class="w-full bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow"></button>
+    </div>
   </div>
 
   <!-- MODALE BON DE LIVRAISON MANUEL -->
@@ -989,8 +1029,15 @@
 
     // Chaque onglet enregistre ici sa fonction d'affichage
     window.renderers = {};
+    // Regroupe les rafraîchissements : plusieurs mises à jour rapprochées = un seul affichage
+    let _renderPrevu = false;
     function renderAllViews() {
-      Object.values(window.renderers).forEach(fn => fn());
+      if (_renderPrevu) return;
+      _renderPrevu = true;
+      requestAnimationFrame(() => {
+        _renderPrevu = false;
+        Object.values(window.renderers).forEach(fn => fn());
+      });
     }
 
     // --- AUTHENTIFICATION ---
@@ -1073,7 +1120,12 @@
     }
 
     // --- OUTILS DE DONNÉES (utilisés par les onglets) ---
-    window.newId = (prefix) => prefix + '_' + Date.now() + Math.random().toString(36).slice(2, 6);
+    // Identifiant unique : horodatage + compteur + partie aléatoire (aucune collision même pour un import de milliers de lignes)
+    let _idCompteur = 0;
+    window.newId = (prefix) => {
+      const rnd = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 12);
+      return `${prefix}_${Date.now().toString(36)}${(_idCompteur++).toString(36)}${rnd}`;
+    };
 
     window.dbSaveItem = async function(collectionName, item) {
       if (!currentUser) return;
@@ -2473,10 +2525,10 @@
       document.getElementById('app-count').textContent = `(${window.store.appareils.length})`;
       document.getElementById('app-tbody').innerHTML = list.map(a => {
         const b = last[a.id];
-        return `<tr>
+        return `<tr class="cursor-pointer hover:bg-drager-50/50" onclick="if(!event.target.closest('button')) openAppareil('${a.id}')">
           <td class="px-2 py-2 font-mono text-xs">${escapeHtml(a.ident)}</td>
           <td class="px-2 py-2">${escapeHtml(a.designation)}</td>
-          <td class="px-2 py-2 font-mono text-xs">${escapeHtml(a.serie)}</td>
+          <td class="px-2 py-2 font-mono text-xs">${a.serie ? escapeHtml(a.serie) : '<span class="text-slate-300">—</span>'}</td>
           <td class="px-2 py-2 text-xs">${b ? `<span class="font-semibold text-navy-900">${escapeHtml(b.client)}</span> <span class="text-slate-400">· ${ddmmyyyy(b.date)}</span>` : '<span class="text-slate-300">—</span>'}</td>
           <td class="px-1 py-2 text-right whitespace-nowrap">
             <button onclick="openHistorique('${a.id}')" class="text-slate-400 hover:text-drager-600 px-1" title="Historique"><i class="fa-solid fa-clock-rotate-left"></i></button>
@@ -2507,13 +2559,18 @@
       document.getElementById('ap-ident').value = a?.ident || '';
       document.getElementById('ap-designation').value = a?.designation || '';
       document.getElementById('ap-serie').value = a?.serie || '';
-      document.getElementById('ap-title').textContent = a ? "Modifier l'appareil" : 'Ajouter un appareil';
+      document.getElementById('ap-title').textContent = a ? `Fiche appareil · ${a.ident}` : 'Ajouter un appareil';
       document.getElementById('ap-next').classList.toggle('hidden', !!a);
+      const nbBons = a ? window.store.bons.filter(b => (b.appareils || []).some(x => x.appId === a.id)).length : 0;
+      document.getElementById('ap-maj-wrap').classList.toggle('hidden', !nbBons);
+      document.getElementById('ap-maj-bons').checked = false;
+      document.getElementById('ap-hist-wrap').classList.toggle('hidden', !a);
+      if (a) document.getElementById('ap-hist').innerHTML = historiqueHtml(a.id);
       document.getElementById('ap-error').classList.add('hidden');
       const des = [...new Set([...(window.catalogue.produits || []), ...window.store.appareils.map(x => x.designation)])].filter(Boolean);
       document.getElementById('ap-designations').innerHTML = des.map(d => `<option value="${escapeHtml(d)}">`).join('');
       openModal('modal-appareil');
-      setTimeout(() => document.getElementById(a ? 'ap-ident' : (document.getElementById('ap-designation').value ? 'ap-ident' : 'ap-ident')).focus(), 50);
+      document.getElementById('ap-ident').focus();
     };
 
     window.saveAppareil = function(e) {
@@ -2527,13 +2584,21 @@
         serie: document.getElementById('ap-serie').value.trim()
       };
       const err = document.getElementById('ap-error');
-      const doublon = window.store.appareils.find(a => a.id !== item.id && (norm(a.ident) === norm(item.ident) || norm(a.serie) === norm(item.serie)));
+      const doublon = window.store.appareils.find(a => a.id !== item.id && (norm(a.ident) === norm(item.ident)
+        || (item.serie && norm(a.serie) === norm(item.serie) && norm(a.designation) === norm(item.designation))));
       if (doublon) {
         err.textContent = `Déjà dans la base : ${doublon.ident} · ${doublon.designation} · ${doublon.serie}`;
         err.classList.remove('hidden');
         return;
       }
       window.dbSaveItem('appareils', item);
+      // Correction d'une fiche : mettre aussi à jour les bons déjà faits si demandé
+      if (document.getElementById('ap-maj-bons').checked) {
+        window.store.bons.filter(b => (b.appareils || []).some(x => x.appId === item.id)).forEach(b => {
+          window.dbSaveItem('bons', { ...b, appareils: b.appareils.map(x => x.appId === item.id
+            ? { ...x, ident: item.ident, designation: item.designation, serie: item.serie } : x) });
+        });
+      }
       if (next) {  // encodage rapide : on garde la désignation, on vide les numéros
         document.getElementById('ap-id').value = '';
         document.getElementById('ap-ident').value = '';
@@ -2549,12 +2614,9 @@
     };
 
     // --- Historique d'un appareil ---
-    window.openHistorique = function(id) {
-      const a = window.store.appareils.find(x => x.id === id);
-      if (!a) return;
-      document.getElementById('hi-appareil').textContent = `${a.ident} · ${a.designation} · n° ${a.serie}`;
+    function historiqueHtml(id) {
       const bons = bonsTries().filter(b => (b.appareils || []).some(x => x.appId === id));
-      document.getElementById('hi-list').innerHTML = bons.map((b, i) => `
+      return bons.map((b, i) => `
         <div class="px-3 py-2.5 flex items-center gap-2 ${i === 0 ? 'bg-drager-50' : ''}">
           <div class="flex-1 min-w-0">
             <p class="text-sm font-semibold text-navy-900">${escapeHtml(b.client)} ${i === 0 ? '<span class="text-xs font-normal text-drager-700">· dernière livraison</span>' : ''}</p>
@@ -2562,7 +2624,176 @@
           </div>
           <button onclick="printBon('${b.id}')" class="text-slate-400 hover:text-drager-600 w-8 h-8" title="Réimprimer le bon"><i class="fa-solid fa-print"></i></button>
         </div>`).join('') || '<p class="text-sm text-slate-400 text-center py-4">Cet appareil n\'a encore jamais été livré.</p>';
-      openModal('modal-historique');
+    }
+    // L'historique s'affiche désormais dans la fiche de l'appareil
+    window.openHistorique = (id) => openAppareil(id);
+
+    // --- Import Excel (.xlsx) ou CSV, sans bibliothèque externe ---
+    // Lecture d'un .xlsx : c'est un zip contenant des fichiers XML
+    async function lireZip(buf) {
+      const dv = new DataView(buf), u8 = new Uint8Array(buf), files = {};
+      let eocd = -1;
+      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      if (eocd < 0) throw new Error('zip');
+      let off = dv.getUint32(eocd + 16, true);
+      const n = dv.getUint16(eocd + 10, true);
+      for (let k = 0; k < n; k++) {
+        const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+        const nlen = dv.getUint16(off + 28, true), elen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
+        const local = dv.getUint32(off + 42, true);
+        const name = new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nlen));
+        files[name] = { method, csize, local };
+        off += 46 + nlen + elen + clen;
+      }
+      return async (name) => {
+        const f = files[name];
+        if (!f) return null;
+        const start = f.local + 30 + dv.getUint16(f.local + 26, true) + dv.getUint16(f.local + 28, true);
+        const data = u8.subarray(start, start + f.csize);
+        if (f.method === 0) return new TextDecoder().decode(data);
+        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return await new Response(stream).text();
+      };
+    }
+    async function lireXlsx(buf) {
+      const get = await lireZip(buf);
+      const xml = (t) => new DOMParser().parseFromString(t, 'application/xml');
+      const shared = [];
+      const ss = await get('xl/sharedStrings.xml');
+      if (ss) xml(ss).querySelectorAll('si').forEach(si => shared.push([...si.getElementsByTagName('t')].map(t => t.textContent).join('')));
+      // première feuille du classeur
+      let chemin = 'xl/worksheets/sheet1.xml';
+      const wb = await get('xl/workbook.xml'), rels = await get('xl/_rels/workbook.xml.rels');
+      if (wb && rels) {
+        const rid = xml(wb).getElementsByTagName('sheet')[0]?.getAttribute('r:id');
+        const rel = [...xml(rels).getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
+        if (rel) chemin = 'xl/' + rel.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '');
+      }
+      const sheet = await get(chemin);
+      if (!sheet) throw new Error('feuille');
+      const rows = [];
+      xml(sheet).querySelectorAll('sheetData > row').forEach(r => {
+        const row = [];
+        r.querySelectorAll('c').forEach(c => {
+          const ref = c.getAttribute('r') || '';
+          const col = [...ref.replace(/\d+/g, '')].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+          const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0]?.textContent ?? '';
+          const val = t === 's' ? shared[Number(v)] ?? '' : t === 'inlineStr' ? [...c.getElementsByTagName('t')].map(x => x.textContent).join('') : v;
+          row[col < 0 ? row.length : col] = String(val).trim();
+        });
+        rows.push(Array.from(row, x => x ?? ''));
+      });
+      return rows;
+    }
+    function lireCsv(texte) {
+      const lignes = texte.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+      const sep = (lignes[0].match(/;/g) || []).length >= (lignes[0].match(/,/g) || []).length ? ';' : ',';
+      return lignes.map(l => {
+        const out = []; let cur = '', q = false;
+        for (let i = 0; i < l.length; i++) {
+          const ch = l[i];
+          if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+          else if (ch === sep && !q) { out.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      });
+    }
+
+    let importData = null;  // { entetes, lignes }
+    window.importExcelAppareils = async function(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      let rows;
+      try {
+        rows = /\.csv$/i.test(file.name) ? lireCsv(await file.text()) : await lireXlsx(await file.arrayBuffer());
+      } catch (e) {
+        console.error(e);
+        return alert("Impossible de lire ce fichier. Enregistre-le au format .xlsx ou .csv et réessaie.");
+      }
+      rows = rows.filter(r => r.some(c => c));
+      // ligne d'en-tête = première ligne avec au moins 2 cellules remplies
+      const h = rows.findIndex(r => r.filter(c => c).length >= 2);
+      if (h < 0) return alert('Aucune donnée trouvée dans ce fichier.');
+      const entetes = rows[h].map((c, i) => c || `Colonne ${i + 1}`);
+      importData = { entetes, lignes: rows.slice(h + 1) };
+      const devine = (re) => entetes.findIndex(e => re.test(norm(e)));
+      const cols = {
+        ident: devine(/ident|^id\b|n°\s*id|nummer|^nr|code|asset|inventa/),
+        designation: devine(/d[ée]sign|omschrijving|description|^type|article|artikel|produit|product|mod[eè]le/),
+        serie: devine(/s[ée]rie|serial|^sn\b|s\/n/)
+      };
+      ['ident', 'designation', 'serie'].forEach(k => {
+        document.getElementById('im-col-' + k).innerHTML = '<option value="-1">— Aucune —</option>' +
+          entetes.map((e, i) => `<option value="${i}" ${i === cols[k] ? 'selected' : ''}>${escapeHtml(e)}</option>`).join('');
+      });
+      document.getElementById('im-fichier').textContent = `${file.name} · ${importData.lignes.length} lignes`;
+      document.getElementById('im-maj').checked = false;
+      renderImport();
+      openModal('modal-import');
+    };
+
+    function analyseImport() {
+      const c = (k) => Number(document.getElementById('im-col-' + k).value);
+      const ci = c('ident'), cd = c('designation'), cs = c('serie');
+      const maj = document.getElementById('im-maj').checked;
+      const parIdent = new Map(window.store.appareils.map(a => [norm(a.ident), a]));
+      const cleSerie = (x) => x.serie ? norm(x.designation) + '|' + norm(x.serie) : '';
+      const parSerie = new Map(window.store.appareils.filter(a => a.serie).map(a => [cleSerie(a), a]));
+      const vus = new Set();
+      return importData.lignes.map(l => {
+        const item = { ident: ci >= 0 ? l[ci] || '' : '', designation: cd >= 0 ? l[cd] || '' : '', serie: cs >= 0 ? l[cs] || '' : '' };
+        let statut = 'nouveau', existant = null;
+        if (!item.ident || !item.designation) statut = 'incomplet';
+        else if (vus.has(norm(item.ident)) || (item.serie && vus.has('s:' + cleSerie(item)))) statut = 'doublon';
+        else if ((existant = parIdent.get(norm(item.ident)))) statut = maj ? 'maj' : 'existe';
+        else if (item.serie && (existant = parSerie.get(cleSerie(item)))) statut = 'conflit';
+        if (statut !== 'incomplet') { vus.add(norm(item.ident)); if (item.serie) vus.add('s:' + cleSerie(item)); }
+        return { ...item, statut, existant };
+      });
+    }
+
+    const IMPORT_STATUTS = {
+      nouveau:   ['Nouveau', 'bg-emerald-100 text-emerald-800'],
+      maj:       ['Mis à jour', 'bg-sky-100 text-sky-800'],
+      existe:    ['Déjà dans la base', 'bg-slate-100 text-slate-600'],
+      conflit:   ['N° de série déjà utilisé', 'bg-amber-100 text-amber-800'],
+      doublon:   ['En double dans le fichier', 'bg-amber-100 text-amber-800'],
+      incomplet: ['Incomplet (ID ou désignation manquant)', 'bg-rose-100 text-rose-800']
+    };
+    window.renderImport = function() {
+      const res = analyseImport();
+      const compte = {};
+      res.forEach(r => { compte[r.statut] = (compte[r.statut] || 0) + 1; });
+      document.getElementById('im-stats').innerHTML = Object.entries(compte).map(([k, n]) =>
+        `<span class="px-2 py-1 rounded-full ${IMPORT_STATUTS[k][1]}">${n} × ${IMPORT_STATUTS[k][0]}</span>`).join('');
+      document.getElementById('im-apercu').innerHTML = res.slice(0, 50).map(r => `<tr>
+        <td class="px-2 py-1.5"><span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${IMPORT_STATUTS[r.statut][1]}">${IMPORT_STATUTS[r.statut][0]}</span></td>
+        <td class="px-2 py-1.5 font-mono text-xs">${escapeHtml(r.ident)}</td><td class="px-2 py-1.5">${escapeHtml(r.designation)}</td>
+        <td class="px-2 py-1.5 font-mono text-xs">${escapeHtml(r.serie)}</td></tr>`).join('') +
+        (res.length > 50 ? `<tr><td colspan="4" class="px-2 py-1.5 text-xs text-slate-400 text-center">… et ${res.length - 50} autres lignes</td></tr>` : '');
+      const n = (compte.nouveau || 0) + (compte.maj || 0);
+      const btn = document.getElementById('im-go');
+      btn.textContent = n ? `Importer ${compte.nouveau || 0} appareil(s)${compte.maj ? ` et en mettre à jour ${compte.maj}` : ''}` : 'Rien à importer';
+      btn.disabled = !n;
+      btn.classList.toggle('opacity-50', !n);
+    };
+
+    window.confirmImport = async function() {
+      if (!currentUser) return;
+      const res = analyseImport().filter(r => r.statut === 'nouveau' || r.statut === 'maj');
+      for (let i = 0; i < res.length; i += 400) {  // Firestore : 500 écritures max par lot
+        const batch = writeBatch(db);
+        res.slice(i, i + 400).forEach(r => {
+          const id = r.statut === 'maj' ? r.existant.id : window.newId('app');
+          batch.set(doc(db, 'users', currentUser.uid, 'appareils', id), { ident: r.ident, designation: r.designation, serie: r.serie });
+        });
+        batch.commit().catch(e => { console.error(e); alert("Erreur lors de l'import."); });
+      }
+      closeModals();
+      alert(`${res.length} appareil(s) importé(s).`);
     };
 
     // --- Bon de livraison manuel ---
@@ -2678,7 +2909,7 @@
       const moitie = Math.ceil(apps.length / 2);
       const colonne = (liste) => `
         <table class="ph-inv"><thead><tr><th>ID</th><th>Désignation</th><th>N° série</th></tr></thead>
-          <tbody>${liste.map(a => `<tr><td class="mono">${escapeHtml(a.ident)}</td><td>${escapeHtml(a.designation)}</td><td class="mono">${escapeHtml(a.serie)}</td></tr>`).join('')
+          <tbody>${liste.map(a => `<tr><td class="mono">${escapeHtml(a.ident)}</td><td>${escapeHtml(a.designation)}</td><td class="mono">${escapeHtml(a.serie || '—')}</td></tr>`).join('')
             || '<tr><td colspan="3">&nbsp;</td></tr>'}</tbody></table>`;
       const who = [p.nom, p.fonction].filter(Boolean).map(escapeHtml).join(' · ');
       document.getElementById('print-bon').innerHTML = pageWrap(`
