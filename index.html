@@ -121,6 +121,12 @@
     .print-doc .fb-wm { position: absolute; background: no-repeat center / contain; z-index: 0; }
     .print-doc .fb-page > p { position: relative; z-index: 1; margin: 0; line-height: 1.15; }
 
+    .print-doc .bc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+    .print-doc .bc-chips span { background: #e8f3fb; color: #00548f; padding: 2px 8px; border-radius: 3px; font-size: 9pt; }
+    .print-doc .bc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+    .print-doc .bc-cols td { font-size: 9pt; padding: 3px 5px; }
+    .print-doc .bc-cols td.mono { font-family: 'Courier New', monospace; font-size: 9pt; white-space: nowrap; }
+    .print-doc .bc-sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; break-inside: avoid; }
     .print-doc .pos { color: #1d7a4a; } .print-doc .neg { color: #b3261e; }
     .print-doc .ph-foot { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 6px; border-top: 1px solid #d5dce7; font-size: 8.5pt; color: #5a6478; }
   </style>
@@ -174,6 +180,9 @@
           </button>
           <button onclick="switchTab('taches')" id="btn-tab-taches" class="nav-tab flex-1 sm:flex-none flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-sm transition">
             <i class="fa-solid fa-list-check text-lg sm:text-sm"></i>Tâches
+          </button>
+          <button onclick="switchTab('appareils')" id="btn-tab-appareils" class="nav-tab flex-1 sm:flex-none flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-sm transition">
+            <i class="fa-solid fa-barcode text-lg sm:text-sm"></i>Appareils
           </button>
         </nav>
 
@@ -520,6 +529,51 @@
         </div>
       </section>
 
+      <!-- ONGLET 4 : APPAREILS (base + bons de livraison) -->
+      <section id="tab-appareils" class="tab-content space-y-5">
+        <div class="flex flex-wrap justify-between items-end gap-3">
+          <div>
+            <h2 class="text-xl font-black text-navy-900">Appareils</h2>
+            <p class="text-xs text-slate-500">Base d'appareils, bons de livraison et historique</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openAppareil()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
+              <i class="fa-solid fa-plus mr-1.5 text-drager-600"></i>Ajouter un appareil
+            </button>
+            <button onclick="openBon()" class="text-sm bg-drager-500 hover:bg-drager-600 text-white px-3 py-2 rounded-lg font-bold shadow">
+              <i class="fa-solid fa-file-circle-plus mr-1.5"></i>Nouveau bon de livraison
+            </button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-5 gap-5">
+          <!-- Bons de livraison -->
+          <div class="min-w-0 lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 h-fit">
+            <div class="flex justify-between items-baseline mb-2">
+              <h3 class="font-bold text-navy-900"><i class="fa-solid fa-file-lines mr-1.5 text-drager-600"></i>Bons de livraison</h3>
+              <span class="text-xs text-slate-400" id="bons-count"></span>
+            </div>
+            <div id="bons-list" class="divide-y divide-slate-100"></div>
+          </div>
+
+          <!-- Base d'appareils -->
+          <div class="min-w-0 lg:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm p-4 h-fit">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+              <h3 class="font-bold text-navy-900"><i class="fa-solid fa-barcode mr-1.5 text-drager-600"></i>Base d'appareils <span class="text-xs font-normal text-slate-400" id="app-count"></span></h3>
+              <input type="search" id="app-search" oninput="renderAppareils()" placeholder="Rechercher : ID, désignation, n° de série, client…" class="w-full sm:w-72 px-3 py-2 border rounded-lg text-sm">
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm min-w-[34rem]">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr><th class="text-left px-2 py-2">N° d'identification</th><th class="text-left px-2 py-2">Désignation</th><th class="text-left px-2 py-2">N° de série</th><th class="text-left px-2 py-2">Dernière livraison</th><th></th></tr>
+                </thead>
+                <tbody id="app-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -529,6 +583,7 @@
   <div id="print-tache" class="print-doc"></div>
   <div id="print-transports" class="print-doc"></div>
   <div id="print-feuille" class="print-doc"></div>
+  <div id="print-bon" class="print-doc"></div>
 
   <!-- MODALE LISTES CONFIGURABLES -->
   <div id="modal-catalogue" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
@@ -669,6 +724,92 @@
         <i class="fa-solid fa-print mr-1.5"></i>Imprimer
       </button>
     </form>
+  </div>
+
+  <!-- MODALE APPAREIL -->
+  <div id="modal-appareil" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <form onsubmit="saveAppareil(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-navy-900" id="ap-title">Ajouter un appareil</h3>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <input type="hidden" id="ap-id">
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">N° d'identification</label>
+        <input type="text" id="ap-ident" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 font-mono">
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Désignation</label>
+        <input type="text" id="ap-designation" required list="ap-designations" placeholder="Ex : PSS 7000 + LA" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        <datalist id="ap-designations"></datalist>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">N° de série</label>
+        <input type="text" id="ap-serie" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 font-mono">
+      </div>
+      <p id="ap-error" class="hidden text-xs text-rose-600"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer</button>
+        <button type="submit" id="ap-next" onclick="this.form.dataset.next='1'" class="px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm">Enregistrer et suivant</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODALE BON DE LIVRAISON MANUEL -->
+  <div id="modal-bon" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <form onsubmit="saveBon(event)" class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-navy-900" id="bn-title">Nouveau bon de livraison</h3>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <input type="hidden" id="bn-id">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Client</label>
+          <select id="bn-client" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white"></select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Date</label>
+          <input type="date" id="bn-date" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+        <div class="col-span-2">
+          <label class="text-xs font-bold text-slate-600 uppercase">Objet / désignation de la livraison</label>
+          <input type="text" id="bn-objet" placeholder="Ex : Multicell" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+      </div>
+      <div class="border-t pt-3">
+        <label class="text-xs font-bold text-slate-600 uppercase">Ajouter des appareils</label>
+        <input type="search" id="bn-search" autocomplete="off" oninput="renderBonResults()" onkeydown="bonSearchKey(event)"
+          placeholder="Tape ou scanne un n° d'identification ou de série, puis Entrée" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 font-mono">
+        <div id="bn-results" class="mt-1 border rounded-lg divide-y max-h-48 overflow-y-auto hidden"></div>
+      </div>
+      <div>
+        <div class="flex justify-between items-baseline">
+          <p class="text-xs font-bold text-slate-600 uppercase">Appareils du bon <span id="bn-count" class="text-drager-700"></span></p>
+          <button type="button" onclick="bonSelection=[]; renderBonSelection()" class="text-xs text-rose-600 hover:underline">Tout retirer</button>
+        </div>
+        <div id="bn-selection" class="mt-1 border rounded-lg divide-y max-h-60 overflow-y-auto"></div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="submit" onclick="this.form.dataset.print='1'" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">
+          <i class="fa-solid fa-print mr-1.5"></i>Enregistrer et imprimer</button>
+        <button type="submit" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODALE HISTORIQUE D'UN APPAREIL -->
+  <div id="modal-historique" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-start gap-3">
+        <div>
+          <h3 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-clock-rotate-left mr-2 text-drager-600"></i>Historique</h3>
+          <p class="text-sm text-slate-600 mt-1" id="hi-appareil"></p>
+        </div>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="hi-list" class="divide-y border rounded-lg"></div>
+    </div>
   </div>
 
   <!-- MODALE TÂCHE -->
@@ -839,7 +980,7 @@
     //  - interventions: passages chez les clients, avec matériel et pièces (onglet 2)
     //  - taches       : liste de tâches                        (onglet 3)
     // + documents uniques : settings/profil et settings/catalogue
-    const COLLECTIONS = ['prestations', 'interventions', 'taches'];
+    const COLLECTIONS = ['prestations', 'interventions', 'taches', 'appareils', 'bons'];
 
     let currentUser = null;
     let unsubscribers = [];
@@ -2307,6 +2448,259 @@
 
     refreshSelects();
     resetInterventionForm();
+
+    // =====================================================================
+    // ONGLET 4 : APPAREILS (base, bons de livraison manuels, historique)
+    // =====================================================================
+    const norm = (x) => String(x || '').trim().toLowerCase();
+    const ddmmyyyy = (k) => fromKey(k).toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const bonsTries = () => [...window.store.bons].sort((a, b) => (b.date + b.numero).localeCompare(a.date + a.numero));
+
+    // Dernière livraison de chaque appareil (pour savoir où il se trouve)
+    function derniereLivraison() {
+      const map = {};
+      [...window.store.bons].sort((a, b) => (a.date + a.numero).localeCompare(b.date + b.numero))
+        .forEach(b => (b.appareils || []).forEach(a => { map[a.appId] = b; }));
+      return map;
+    }
+
+    function renderAppareils() {
+      const q = norm(document.getElementById('app-search').value);
+      const last = derniereLivraison();
+      const list = [...window.store.appareils]
+        .sort((a, b) => (a.designation + a.ident).localeCompare(b.designation + b.ident, 'fr', { numeric: true }))
+        .filter(a => !q || [a.ident, a.designation, a.serie, last[a.id]?.client].some(v => norm(v).includes(q)));
+      document.getElementById('app-count').textContent = `(${window.store.appareils.length})`;
+      document.getElementById('app-tbody').innerHTML = list.map(a => {
+        const b = last[a.id];
+        return `<tr>
+          <td class="px-2 py-2 font-mono text-xs">${escapeHtml(a.ident)}</td>
+          <td class="px-2 py-2">${escapeHtml(a.designation)}</td>
+          <td class="px-2 py-2 font-mono text-xs">${escapeHtml(a.serie)}</td>
+          <td class="px-2 py-2 text-xs">${b ? `<span class="font-semibold text-navy-900">${escapeHtml(b.client)}</span> <span class="text-slate-400">· ${ddmmyyyy(b.date)}</span>` : '<span class="text-slate-300">—</span>'}</td>
+          <td class="px-1 py-2 text-right whitespace-nowrap">
+            <button onclick="openHistorique('${a.id}')" class="text-slate-400 hover:text-drager-600 px-1" title="Historique"><i class="fa-solid fa-clock-rotate-left"></i></button>
+            <button onclick="openAppareil('${a.id}')" class="text-slate-400 hover:text-drager-600 px-1" title="Modifier"><i class="fa-solid fa-pen"></i></button>
+            <button onclick="deleteAppareil('${a.id}')" class="text-slate-400 hover:text-rose-600 px-1" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+          </td></tr>`;
+      }).join('') || `<tr><td colspan="5" class="px-2 py-6 text-center text-slate-400">${q ? 'Aucun appareil trouvé' : 'Aucun appareil. Clique sur « Ajouter un appareil ».'}</td></tr>`;
+
+      const bons = bonsTries();
+      document.getElementById('bons-count').textContent = bons.length ? `${bons.length} bon${bons.length > 1 ? 's' : ''}` : '';
+      document.getElementById('bons-list').innerHTML = bons.map(b => `
+        <div class="py-2.5 flex items-start gap-2">
+          <div class="flex-1 min-w-0 cursor-pointer" onclick="openBon('${b.id}')">
+            <p class="text-sm font-semibold text-navy-900"><span class="font-mono text-xs text-drager-700">${escapeHtml(b.numero)}</span> · ${escapeHtml(b.client)}</p>
+            <p class="text-xs text-slate-500">${ddmmyyyy(b.date)}${b.objet ? ' · ' + escapeHtml(b.objet) : ''} · ${(b.appareils || []).length} appareil${(b.appareils || []).length > 1 ? 's' : ''}</p>
+          </div>
+          <button onclick="printBon('${b.id}')" class="text-slate-400 hover:text-drager-600 w-8 h-8" title="Imprimer"><i class="fa-solid fa-print"></i></button>
+          <button onclick="deleteBon('${b.id}')" class="text-slate-400 hover:text-rose-600 w-8 h-8" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+        </div>`).join('') || '<p class="text-sm text-slate-400 text-center py-4">Aucun bon pour le moment.</p>';
+    }
+    window.renderAppareils = renderAppareils;
+    window.renderers.appareils = renderAppareils;
+
+    // --- Fiche appareil ---
+    window.openAppareil = function(id) {
+      const a = id ? window.store.appareils.find(x => x.id === id) : null;
+      document.getElementById('ap-id').value = a?.id || '';
+      document.getElementById('ap-ident').value = a?.ident || '';
+      document.getElementById('ap-designation').value = a?.designation || '';
+      document.getElementById('ap-serie').value = a?.serie || '';
+      document.getElementById('ap-title').textContent = a ? "Modifier l'appareil" : 'Ajouter un appareil';
+      document.getElementById('ap-next').classList.toggle('hidden', !!a);
+      document.getElementById('ap-error').classList.add('hidden');
+      const des = [...new Set([...(window.catalogue.produits || []), ...window.store.appareils.map(x => x.designation)])].filter(Boolean);
+      document.getElementById('ap-designations').innerHTML = des.map(d => `<option value="${escapeHtml(d)}">`).join('');
+      openModal('modal-appareil');
+      setTimeout(() => document.getElementById(a ? 'ap-ident' : (document.getElementById('ap-designation').value ? 'ap-ident' : 'ap-ident')).focus(), 50);
+    };
+
+    window.saveAppareil = function(e) {
+      e.preventDefault();
+      const form = e.target, next = form.dataset.next === '1';
+      delete form.dataset.next;
+      const item = {
+        id: document.getElementById('ap-id').value || window.newId('app'),
+        ident: document.getElementById('ap-ident').value.trim(),
+        designation: document.getElementById('ap-designation').value.trim(),
+        serie: document.getElementById('ap-serie').value.trim()
+      };
+      const err = document.getElementById('ap-error');
+      const doublon = window.store.appareils.find(a => a.id !== item.id && (norm(a.ident) === norm(item.ident) || norm(a.serie) === norm(item.serie)));
+      if (doublon) {
+        err.textContent = `Déjà dans la base : ${doublon.ident} · ${doublon.designation} · ${doublon.serie}`;
+        err.classList.remove('hidden');
+        return;
+      }
+      window.dbSaveItem('appareils', item);
+      if (next) {  // encodage rapide : on garde la désignation, on vide les numéros
+        document.getElementById('ap-id').value = '';
+        document.getElementById('ap-ident').value = '';
+        document.getElementById('ap-serie').value = '';
+        err.classList.add('hidden');
+        document.getElementById('ap-ident').focus();
+      } else closeModals();
+    };
+
+    window.deleteAppareil = function(id) {
+      const a = window.store.appareils.find(x => x.id === id);
+      if (a && confirm(`Supprimer ${a.ident} (${a.designation}) de la base ? Les bons déjà faits le garderont.`)) window.dbDeleteItem('appareils', id);
+    };
+
+    // --- Historique d'un appareil ---
+    window.openHistorique = function(id) {
+      const a = window.store.appareils.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById('hi-appareil').textContent = `${a.ident} · ${a.designation} · n° ${a.serie}`;
+      const bons = bonsTries().filter(b => (b.appareils || []).some(x => x.appId === id));
+      document.getElementById('hi-list').innerHTML = bons.map((b, i) => `
+        <div class="px-3 py-2.5 flex items-center gap-2 ${i === 0 ? 'bg-drager-50' : ''}">
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-navy-900">${escapeHtml(b.client)} ${i === 0 ? '<span class="text-xs font-normal text-drager-700">· dernière livraison</span>' : ''}</p>
+            <p class="text-xs text-slate-500">${ddmmyyyy(b.date)} · <span class="font-mono">${escapeHtml(b.numero)}</span>${b.objet ? ' · ' + escapeHtml(b.objet) : ''}</p>
+          </div>
+          <button onclick="printBon('${b.id}')" class="text-slate-400 hover:text-drager-600 w-8 h-8" title="Réimprimer le bon"><i class="fa-solid fa-print"></i></button>
+        </div>`).join('') || '<p class="text-sm text-slate-400 text-center py-4">Cet appareil n\'a encore jamais été livré.</p>';
+      openModal('modal-historique');
+    };
+
+    // --- Bon de livraison manuel ---
+    let bonSelection = [];
+    Object.defineProperty(window, 'bonSelection', { get: () => bonSelection, set: (v) => { bonSelection = v; } });
+
+    function prochainNumero(annee) {
+      const max = window.store.bons
+        .map(b => String(b.numero || '').match(/^BL-(\d{4})-(\d+)$/))
+        .filter(m => m && Number(m[1]) === annee)
+        .reduce((mx, m) => Math.max(mx, Number(m[2])), 0);
+      return `BL-${annee}-${String(max + 1).padStart(4, '0')}`;
+    }
+
+    window.openBon = function(id) {
+      const b = id ? window.store.bons.find(x => x.id === id) : null;
+      const clients = [...new Set([...window.catalogue.clients, ...window.store.taches.map(clientDe), ...window.store.bons.map(x => x.client)].filter(Boolean))]
+        .sort((x, y) => x.localeCompare(y, 'fr'));
+      document.getElementById('bn-client').innerHTML = optionsHtml(clients, b?.client || '', '— Choisir un client —');
+      document.getElementById('bn-id').value = b?.id || '';
+      document.getElementById('bn-date').value = b?.date || toKey(new Date());
+      document.getElementById('bn-objet').value = b?.objet || '';
+      document.getElementById('bn-search').value = '';
+      document.getElementById('bn-title').textContent = b ? `Modifier le bon ${b.numero}` : 'Nouveau bon de livraison';
+      bonSelection = (b?.appareils || []).map(x => ({ ...x }));
+      renderBonResults();
+      renderBonSelection();
+      openModal('modal-bon');
+    };
+
+    function ajouterAuBon(a) {
+      if (bonSelection.some(x => x.appId === a.id)) return false;
+      bonSelection.push({ appId: a.id, ident: a.ident, designation: a.designation, serie: a.serie });
+      renderBonSelection();
+      return true;
+    }
+    window.ajouterAuBonId = (id) => { const a = window.store.appareils.find(x => x.id === id); if (a) ajouterAuBon(a); renderBonResults(); };
+
+    window.renderBonResults = function() {
+      const q = norm(document.getElementById('bn-search').value);
+      const box = document.getElementById('bn-results');
+      if (!q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      const deja = new Set(bonSelection.map(x => x.appId));
+      const res = window.store.appareils
+        .filter(a => [a.ident, a.serie, a.designation].some(v => norm(v).includes(q)))
+        .sort((a, b) => a.ident.localeCompare(b.ident, 'fr', { numeric: true })).slice(0, 30);
+      box.classList.remove('hidden');
+      box.innerHTML = res.map(a => `
+        <button type="button" onclick="ajouterAuBonId('${a.id}')" ${deja.has(a.id) ? 'disabled' : ''}
+          class="w-full text-left px-3 py-2 text-sm flex gap-3 ${deja.has(a.id) ? 'text-slate-300' : 'hover:bg-drager-50'}">
+          <span class="font-mono text-xs w-24 shrink-0">${escapeHtml(a.ident)}</span><span class="flex-1 truncate">${escapeHtml(a.designation)}</span>
+          <span class="font-mono text-xs text-slate-500">${escapeHtml(a.serie)}</span>${deja.has(a.id) ? '<i class="fa-solid fa-check text-emerald-500"></i>' : ''}</button>`).join('')
+        || '<p class="px-3 py-2 text-sm text-slate-400">Aucun appareil trouvé dans la base.</p>';
+    };
+
+    // Entrée (ou un lecteur de code-barres) : ajoute l'appareil dont le n° correspond exactement
+    window.bonSearchKey = function(e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const q = norm(e.target.value);
+      if (!q) return;
+      const exact = window.store.appareils.find(a => norm(a.ident) === q || norm(a.serie) === q);
+      const candidats = window.store.appareils.filter(a => [a.ident, a.serie, a.designation].some(v => norm(v).includes(q)));
+      const a = exact || (candidats.length === 1 ? candidats[0] : null);
+      if (a) { ajouterAuBon(a); e.target.value = ''; }
+      renderBonResults();
+    };
+
+    window.renderBonSelection = function() {
+      document.getElementById('bn-count').textContent = `(${bonSelection.length})`;
+      document.getElementById('bn-selection').innerHTML = bonSelection.map((x, i) => `
+        <div class="px-3 py-1.5 text-sm flex items-center gap-3">
+          <span class="text-xs text-slate-400 w-5">${i + 1}</span>
+          <span class="font-mono text-xs w-24 shrink-0">${escapeHtml(x.ident)}</span><span class="flex-1 truncate">${escapeHtml(x.designation)}</span>
+          <span class="font-mono text-xs text-slate-500">${escapeHtml(x.serie)}</span>
+          <button type="button" onclick="bonSelection.splice(${i},1); renderBonSelection(); renderBonResults()" class="text-slate-400 hover:text-rose-600" title="Retirer"><i class="fa-solid fa-xmark"></i></button>
+        </div>`).join('') || '<p class="px-3 py-3 text-sm text-slate-400 text-center">Aucun appareil ajouté.</p>';
+    };
+
+    window.saveBon = function(e) {
+      e.preventDefault();
+      const form = e.target, imprimer = form.dataset.print === '1';
+      delete form.dataset.print;
+      if (!bonSelection.length) return alert('Ajoute au moins un appareil au bon.');
+      const id = document.getElementById('bn-id').value;
+      const ancien = id ? window.store.bons.find(x => x.id === id) : null;
+      const date = document.getElementById('bn-date').value;
+      const bon = {
+        id: id || window.newId('bon'),
+        numero: ancien?.numero || prochainNumero(fromKey(date).getFullYear()),
+        date,
+        client: document.getElementById('bn-client').value,
+        objet: document.getElementById('bn-objet').value.trim(),
+        appareils: bonSelection.map(x => ({ ...x }))
+      };
+      if (!bon.client) return alert('Choisis un client.');
+      window.dbSaveItem('bons', bon);
+      closeModals();
+      if (imprimer) { buildPrintBon(bon); printDoc('print-bon'); }
+    };
+
+    window.deleteBon = function(id) {
+      const b = window.store.bons.find(x => x.id === id);
+      if (b && confirm(`Supprimer le bon ${b.numero} (${b.client}) ? L'historique des appareils sera mis à jour.`)) window.dbDeleteItem('bons', id);
+    };
+
+    // --- Impression : modèle C (compact sur 2 colonnes) ---
+    function buildPrintBon(b) {
+      const apps = b.appareils || [];
+      const p = window.profil;
+      const parType = {};
+      apps.forEach(a => { parType[a.designation] = (parType[a.designation] || 0) + 1; });
+      const moitie = Math.ceil(apps.length / 2);
+      const colonne = (liste) => `
+        <table class="ph-inv"><thead><tr><th>ID</th><th>Désignation</th><th>N° série</th></tr></thead>
+          <tbody>${liste.map(a => `<tr><td class="mono">${escapeHtml(a.ident)}</td><td>${escapeHtml(a.designation)}</td><td class="mono">${escapeHtml(a.serie)}</td></tr>`).join('')
+            || '<tr><td colspan="3">&nbsp;</td></tr>'}</tbody></table>`;
+      const who = [p.nom, p.fonction].filter(Boolean).map(escapeHtml).join(' · ');
+      document.getElementById('print-bon').innerHTML = pageWrap(`
+        <div class="ph-head">
+          <div><div class="logo-drager" role="img" aria-label="Dräger"></div>
+            <div class="ph-title">Bon de livraison n° ${escapeHtml(b.numero)}</div></div>
+          <div><div class="ph-month">${escapeHtml(b.client)} · ${ddmmyyyy(b.date)}</div>
+            <div class="ph-who">${[b.objet ? escapeHtml(b.objet) : '', `${apps.length} appareil${apps.length > 1 ? 's' : ''}`, who].filter(Boolean).join(' · ')}</div></div>
+        </div>
+        <div class="bc-chips">${Object.entries(parType).map(([d, n]) => `<span>${n} × ${escapeHtml(d)}</span>`).join('')}</div>
+        <div class="bc-cols">${colonne(apps.slice(0, moitie))}${colonne(apps.slice(moitie))}</div>
+        <div class="bc-sigs"><div class="bl-sig" style="height:62px">Signature réceptionnaire</div><div class="bl-sig" style="height:62px">Signature livreur</div></div>
+        <div class="bl-recu"><span>Reçu le ____ / ____ / ________</span><span>Imprimé le ${new Date().toLocaleDateString('fr-BE')}</span></div>`);
+    }
+    window.buildPrintBon = buildPrintBon;
+    window.printBon = function(id) {
+      const b = window.store.bons.find(x => x.id === id);
+      if (!b) return;
+      closeModals();
+      buildPrintBon(b);
+      printDoc('print-bon');
+    };
 
     // --- SAUVEGARDE / RESTAURATION JSON ---
     window.exportData = function() {
