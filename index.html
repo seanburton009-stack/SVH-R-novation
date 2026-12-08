@@ -638,9 +638,16 @@
         </div>
         <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <div>
-        <label class="text-xs font-bold text-slate-600 uppercase" id="fe-label">Deelnemers</label>
-        <input type="number" id="fe-deelnemers" min="0" step="1" placeholder="Laisser vide pour l'écrire à la main" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+      <div class="grid grid-cols-5 gap-2">
+        <div class="col-span-3">
+          <label class="text-xs font-bold text-slate-600 uppercase">Intitulé</label>
+          <input type="text" id="fe-intitule" placeholder="Ex : Deelnemers" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+        <div class="col-span-2">
+          <label class="text-xs font-bold text-slate-600 uppercase">Valeur</label>
+          <input type="text" id="fe-deelnemers" placeholder="À la main" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+        <p class="col-span-5 text-xs text-slate-400">Valeur vide = ligne à remplir à la main. Intitulé vide = pas de ligne.</p>
       </div>
       <div>
         <label class="text-xs font-bold text-slate-600 uppercase">Nombre d'exemplaires</label>
@@ -1944,25 +1951,28 @@
       feuilleTache = t;
       document.getElementById('fe-resume').textContent =
         `${f.titre} · ${fromKey(t.date).toLocaleDateString('fr-BE')}${t.lieu ? ' · ' + t.lieu : ''}`;
-      document.getElementById('fe-label').textContent = f.champ;
+      let dernier = null;
+      try { dernier = localStorage.getItem('svh-intitule-' + f.id); } catch (e) {}
+      document.getElementById('fe-intitule').value = dernier ?? f.champ;  // dernier intitulé utilisé pour ce client
       document.getElementById('fe-deelnemers').value = '';
       document.getElementById('fe-copies').value = 1;
       openModal('modal-feuille');
     };
 
-    function buildFeuille(t, deelnemers, copies) {
+    function buildFeuille(t, deelnemers, copies, intitule) {
       const f = feuilleClient(t);
       // Date dans la langue du client, chaque mot avec une majuscule : « Dinsdag 8 December 2026 »
       const date = fromKey(t.date).toLocaleDateString(f.langue, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
         .replace(/(^|\s)(\p{L})/gu, (m, sp, c) => sp + c.toUpperCase());
       const valeur = deelnemers === '' || deelnemers == null ? '<span style="letter-spacing:2pt">________</span>' : escapeHtml(String(deelnemers));
+      const label = intitule == null ? f.champ : String(intitule).trim().replace(/:$/, '');
       const page = `
         <div class="fb-page">
           <div class="fb-wm" style="background-image:url('${f.filigrane}')"></div>
           <p class="fb-titre">${escapeHtml(f.titre)}</p>
           <p class="fb-date">${escapeHtml(date)}</p>
           <p class="fb-des">${escapeHtml(t.lieu || '')}</p>
-          <p class="fb-deel">${escapeHtml(f.champ)}: ${valeur}</p>
+          ${label ? `<p class="fb-deel">${escapeHtml(label)}: ${valeur}</p>` : ''}
         </div>`;
       document.getElementById('print-feuille').innerHTML = page.repeat(Math.min(20, Math.max(1, copies || 1)));
     }
@@ -1970,8 +1980,10 @@
 
     window.printFeuille = function() {
       if (!feuilleTache) return;
+      const intitule = document.getElementById('fe-intitule').value.trim();
+      try { localStorage.setItem('svh-intitule-' + feuilleClient(feuilleTache).id, intitule); } catch (e) {}
       buildFeuille(feuilleTache, document.getElementById('fe-deelnemers').value.trim(),
-        parseInt(document.getElementById('fe-copies').value, 10) || 1);
+        parseInt(document.getElementById('fe-copies').value, 10) || 1, intitule);
       closeModals();
       printDoc('print-feuille', true);
     };
