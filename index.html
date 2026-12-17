@@ -132,6 +132,8 @@
     .print-doc .pc-table thead th { background: #002766; color: #fff; border-color: #335a9a; font-weight: bold; }
     .print-doc .pc-table thead th.sub { background: #e8f3fb; color: #002766; border-color: #c9d3e0; }
     .print-doc .pc-table td.l { text-align: left; }
+    .print-doc .pc-table td.tot { font-weight: bold; color: #002766; }
+    .print-doc .pc-table thead th.sub.tot { background: #cfe5f7; }
     .print-doc .pc-table tbody tr:nth-child(even) td { background: #f6f9fc; }
     .print-doc .pc-boxes { grid-template-columns: repeat(2, 1fr); margin-top: 12px; }
     .print-doc .pc-pieces td { border-bottom: 1px solid #eef1f6; padding: 4px 6px; }
@@ -1914,12 +1916,16 @@
 
       const showClient = !clientFilter;
       const head1 = `<th rowspan="2">Date</th>${showClient ? '<th rowspan="2">Client</th>' : ''}<th rowspan="2">Début</th><th rowspan="2">Fin</th><th rowspan="2">Total</th>` +
-        groupes.map(g => g.tailles ? `<th colspan="${g.tailles.length}">${escapeHtml(g.titre)}</th>` : `<th rowspan="2">${escapeHtml(g.titre)}</th>`).join('');
-      const head2 = groupes.filter(g => g.tailles).map(g => g.tailles.map(t => `<th class="sub">${t}</th>`).join('')).join('');
+        groupes.map(g => g.tailles ? `<th colspan="${g.tailles.length + 1}">${escapeHtml(g.titre)}</th>` : `<th rowspan="2">${escapeHtml(g.titre)}</th>`).join('');
+      // une sous-colonne « Total » par groupe de tailles : somme des tailles de la date de passage
+      const head2 = groupes.filter(g => g.tailles).map(g => g.tailles.map(t => `<th class="sub">${t}</th>`).join('') + '<th class="sub tot">Total</th>').join('');
       const rows = list.map(iv => `<tr>
           <td>${ddmmyyyy(iv.date)}</td>${showClient ? `<td class="l">${escapeHtml(iv.client)}</td>` : ''}
           <td>${iv.debut || ''}</td><td>${iv.fin || ''}</td><td>${hms(workedMinutes(iv))}</td>
-          ${groupes.map(g => (g.tailles || ['']).map(t => { const q = qte(iv, g.noms[t]); return `<td>${q || ''}</td>`; }).join('')).join('')}
+          ${groupes.map(g => {
+            const cells = (g.tailles || ['']).map(t => qte(iv, g.noms[t]));
+            return cells.map(q => `<td>${q || ''}</td>`).join('') + (g.tailles ? `<td class="tot">${cells.reduce((a, b) => a + b, 0) || ''}</td>` : '');
+          }).join('')}
         </tr>`).join('');
 
       const totalMin = list.reduce((s, iv) => s + workedMinutes(iv), 0);
