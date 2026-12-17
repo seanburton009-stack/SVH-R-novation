@@ -138,8 +138,8 @@
     .print-doc .pc-boxes { grid-template-columns: repeat(2, 1fr); margin-top: 12px; }
     .print-doc .pc-pieces td { border-bottom: 1px solid #eef1f6; padding: 4px 6px; }
     .print-doc .pc-pieces td.day { width: 24mm; }
-    .print-doc .pc-pieces tr.pc-tot td { font-weight: bold; color: #002766; border-bottom: none; padding-top: 3px; }
-    .print-doc .pc-pieces tfoot tr.pc-tot:first-child td { border-top: 2px solid #002766; padding-top: 6px; }
+    .print-doc .pc-pieces td.q { width: 18mm; text-align: right; font-weight: bold; color: #002766; padding-right: 10px; }
+    .print-doc .pc-pieces tr.pc-tot td { font-weight: bold; color: #002766; border-top: 2px solid #002766; border-bottom: none; }
     .print-doc .pos { color: #1d7a4a; } .print-doc .neg { color: #b3261e; }
     .print-doc .ph-foot { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 6px; border-top: 1px solid #d5dce7; font-size: 8.5pt; color: #5a6478; }
   </style>
@@ -1939,9 +1939,9 @@
       // Totaux des pièces remplacées sur le mois (par pièce, puis total général s'il y en a plusieurs)
       const totPieces = aggregate(list, 'pieces');
       const nbCols = showClient ? 2 : 1;
-      const piecesTotal = totPieces.length ? totPieces.map(([nom, q], i) => `<tr class="pc-tot">
-          <td colspan="${nbCols}">${i === 0 ? 'Total' : ''}</td><td>${q} × ${escapeHtml(nom)}</td></tr>`).join('') +
-        (totPieces.length > 1 ? `<tr class="pc-tot"><td colspan="${nbCols}"></td><td>${totPieces.reduce((a, [, q]) => a + q, 0)} pièces au total</td></tr>` : '') : '';
+      // Seulement les totaux du mois : une ligne par pièce (+ total général s'il y a plusieurs pièces)
+      const piecesTotal = totPieces.map(([nom, q]) => `<tr><td class="q">${q}</td><td>${escapeHtml(nom)}</td></tr>`).join('') +
+        (totPieces.length > 1 ? `<tr class="pc-tot"><td class="q">${totPieces.reduce((a, [, q]) => a + q, 0)}</td><td>pièces au total</td></tr>` : '');
 
       const who = [p.nom, p.fonction].filter(Boolean).map(escapeHtml).join(' · ');
       const scope = clientFilter ? escapeHtml(clientFilter) : 'Tous les clients';
@@ -1963,7 +1963,7 @@
         </div>
         ${pieces ? `<div class="ph-week">
           <div class="ph-week-h"><span>Pièces remplacées</span><span></span></div>
-          <table class="pc-pieces"><tbody>${pieces}</tbody><tfoot>${piecesTotal}</tfoot></table></div>` : ''}`
+          <table class="pc-pieces"><tbody>${piecesTotal}</tbody></table></div>` : ''}`
         : '<p class="muted" style="margin-top:14px">Aucune intervention ce mois-ci.</p>'}
         <div class="ph-foot">
           <span>${who}</span>
