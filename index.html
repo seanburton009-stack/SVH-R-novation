@@ -204,7 +204,7 @@
             <i class="fa-solid fa-business-time text-lg sm:text-sm"></i>Mes heures
           </button>
           <button onclick="switchTab('client')" id="btn-tab-client" class="nav-tab flex-1 sm:flex-none flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-sm transition">
-            <i class="fa-solid fa-screwdriver-wrench text-lg sm:text-sm"></i>Client
+            <i class="fa-solid fa-screwdriver-wrench text-lg sm:text-sm"></i>IMEC
           </button>
           <button onclick="switchTab('taches')" id="btn-tab-taches" class="nav-tab flex-1 sm:flex-none flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-sm transition">
             <i class="fa-solid fa-list-check text-lg sm:text-sm"></i>Tâches
@@ -377,14 +377,21 @@
       <section id="tab-client" class="tab-content space-y-5">
         <div class="flex flex-wrap justify-between items-end gap-3">
           <div>
-            <h2 class="text-xl font-black text-navy-900">Prestations chez les clients</h2>
-            <p class="text-xs text-slate-500">Heures sur place, matériel entretenu et pièces remplacées</p>
+            <h2 class="text-xl font-black text-navy-900">IMEC</h2>
+            <p class="text-xs text-slate-500" id="imec-sub">Heures sur place, matériel entretenu et pièces remplacées</p>
           </div>
+          <div class="flex gap-1 bg-slate-200/70 p-1 rounded-xl" role="group" aria-label="Sections IMEC">
+            <button onclick="setImecSection('prest')" id="imec-btn-prest" class="imec-sw px-3 py-1.5 rounded-lg text-sm font-semibold"><i class="fa-solid fa-clock mr-1.5"></i>Prestations sur place</button>
+            <button onclick="setImecSection('mat')" id="imec-btn-mat" class="imec-sw px-3 py-1.5 rounded-lg text-sm font-semibold"><i class="fa-solid fa-mask-ventilator mr-1.5"></i>Matériel IMEC</button>
+          </div>
+        </div>
+
+        <div id="imec-prest" class="space-y-5">
+        <div class="flex justify-end">
           <button onclick="openCatalogue()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
             <i class="fa-solid fa-list mr-1.5 text-drager-600"></i>Configurer les listes
           </button>
         </div>
-
         <div class="grid lg:grid-cols-5 gap-5">
           <!-- Formulaire d'intervention -->
           <form id="form-intervention" onsubmit="saveIntervention(event)" class="min-w-0 lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3 h-fit">
@@ -499,6 +506,40 @@
                 <h3 class="font-bold text-slate-800 mb-2">Pièces remplacées</h3>
                 <table class="w-full text-sm"><tbody id="rp-pieces-list" class="divide-y divide-slate-100"></tbody></table>
               </div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <!-- MATÉRIEL IMEC : registre des appareils appartenant à IMEC -->
+        <div id="imec-mat" class="space-y-4 hidden">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <h3 class="font-bold text-navy-900">Matériel IMEC <span class="text-xs font-normal text-slate-400" id="im-count"></span></h3>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="imecVersAtelier()" class="text-sm bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg font-semibold text-slate-700">
+                  <i class="fa-solid fa-truck-arrow-right mr-1.5 text-drager-600"></i>Ramener à l'atelier (<span id="im-nsel">0</span>)
+                </button>
+                <button onclick="openImec()" class="text-sm bg-drager-500 hover:bg-drager-600 text-white px-3 py-2 rounded-lg font-bold shadow">
+                  <i class="fa-solid fa-plus mr-1.5"></i>Ajouter un appareil
+                </button>
+              </div>
+            </div>
+            <div id="im-kp" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3"></div>
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+              <label for="im-article" class="sr-only">Filtrer par article</label>
+              <select id="im-article" onchange="renderImec()" class="px-3 py-2 border rounded-lg text-sm bg-white max-w-full"></select>
+              <input type="search" id="im-search" oninput="renderImec()" placeholder="Rechercher : n° de série, emplacement…" class="flex-1 min-w-[12rem] px-3 py-2 border rounded-lg text-sm">
+            </div>
+            <p id="im-msg" aria-live="polite" class="text-xs text-drager-700 min-h-[1rem] mt-2"></p>
+            <div id="im-cards" class="sm:hidden divide-y divide-slate-100"></div>
+            <div class="hidden sm:block overflow-x-auto">
+              <table class="w-full text-sm min-w-[40rem]">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr><th class="w-8 px-2 py-2"><span class="sr-only">Choisir</span></th><th class="text-left px-2 py-2">Désignation</th><th class="text-left px-2 py-2">N° de série</th><th class="text-left px-2 py-2">Emplacement</th><th class="text-left px-2 py-2">Validité</th><th class="text-left px-2 py-2">Raison</th><th class="text-left px-2 py-2">Statut</th></tr>
+                </thead>
+                <tbody id="im-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -797,6 +838,59 @@
     </form>
   </div>
 
+  <!-- MODALE FICHE D'IDENTITÉ (MATÉRIEL IMEC) -->
+  <div id="modal-imec" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <form onsubmit="saveImec(event)" class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-3 overflow-y-auto">
+      <div class="flex justify-between items-start gap-3">
+        <div>
+          <h3 class="text-lg font-bold text-navy-900" id="im-title">Ajouter un appareil</h3>
+          <div id="im-badge"></div>
+        </div>
+        <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <input type="hidden" id="im-id">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Désignation</label>
+          <input type="text" id="im-des" required list="im-designations" placeholder="Ex : FPS7000 M" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+          <datalist id="im-designations"></datalist>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">N° de série</label>
+          <input type="text" id="im-sn" required class="w-full px-3 py-2 border rounded-lg text-sm mt-1 font-mono">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Taille</label>
+          <select id="im-taille" class="w-full px-3 py-2 border rounded-lg text-sm mt-1 bg-white"><option value="">—</option><option>S</option><option>M</option><option>L</option></select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Emplacement</label>
+          <input type="text" id="im-lieu" list="im-lieux" placeholder="Ex : Cleanroom 1" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+          <datalist id="im-lieux"></datalist>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Mise en service</label>
+          <input type="date" id="im-mes" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase">Remarque</label>
+          <input type="text" id="im-rem" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
+        </div>
+      </div>
+      <div id="im-echeances" class="grid sm:grid-cols-3 gap-2 pt-1"></div>
+      <p id="im-error" class="hidden text-xs text-rose-600"></p>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer la fiche</button>
+        <button type="button" id="im-atelier-btn" onclick="imecToggleAtelier()" class="hidden px-3 bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold rounded-lg text-sm"></button>
+        <button type="button" id="im-delete" onclick="deleteImec()" class="hidden px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-sm" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+      </div>
+      <div id="im-hist-wrap" class="hidden border-t pt-3">
+        <p class="text-xs font-bold text-slate-600 uppercase mb-1"><i class="fa-solid fa-clock-rotate-left mr-1 text-drager-600"></i>Historique</p>
+        <div id="im-hist" class="divide-y border rounded-lg"></div>
+      </div>
+    </form>
+  </div>
+
   <!-- MODALE IMPORT EXCEL -->
   <div id="modal-import" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 overflow-y-auto">
@@ -1050,7 +1144,7 @@
     //  - interventions: passages chez les clients, avec matériel et pièces (onglet 2)
     //  - taches       : liste de tâches                        (onglet 3)
     // + documents uniques : settings/profil et settings/catalogue
-    const COLLECTIONS = ['prestations', 'interventions', 'taches', 'appareils', 'bons'];
+    const COLLECTIONS = ['prestations', 'interventions', 'taches', 'appareils', 'bons', 'imecMateriel'];
 
     let currentUser = null;
     let unsubscribers = [];
@@ -3002,6 +3096,252 @@
       buildPrintBon(b);
       printDoc('print-bon');
     };
+
+    // =====================================================================
+    // IMEC : sous-onglets et registre du matériel appartenant à IMEC
+    // =====================================================================
+    window.setImecSection = function(sec) {
+      const mat = sec === 'mat';
+      document.getElementById('imec-prest').classList.toggle('hidden', mat);
+      document.getElementById('imec-mat').classList.toggle('hidden', !mat);
+      document.getElementById('imec-sub').textContent = mat
+        ? "Matériel appartenant à IMEC : échéances d'entretien, atelier et historique"
+        : 'Heures sur place, matériel entretenu et pièces remplacées';
+      [['prest', !mat], ['mat', mat]].forEach(([k, on]) => {
+        const b = document.getElementById('imec-btn-' + k);
+        b.setAttribute('aria-pressed', on);
+        b.classList.toggle('bg-white', on); b.classList.toggle('text-navy-900', on); b.classList.toggle('shadow-sm', on);
+        b.classList.toggle('text-slate-500', !on);
+      });
+      try { localStorage.setItem('svh-imec-section', sec); } catch (e) {}
+      if (mat) renderImec();
+    };
+
+    // Les 3 échéances d'un appareil : date encodée + durée de validité
+    const IMEC_ECH = [
+      { k: 'ctrl', nom: 'Contrôle après utilisation', court: 'Contrôle', mois: 12, act: 'Contrôle effectué', hist: 'Contrôle après utilisation effectué' },
+      { k: 'memb', nom: 'Membrane phonique', court: 'Membrane phonique', mois: 72, act: 'Membrane changée', hist: 'Membrane phonique changée' },
+      { k: 'soup', nom: 'Soupape de ventilation', court: 'Soupape', mois: 48, act: 'Soupape changée', hist: 'Soupape de ventilation changée' }
+    ];
+    const addMois = (key, n) => { const d = fromKey(key); d.setMonth(d.getMonth() + n); return toKey(d); };
+    const IM_STATUTS = {
+      ok:   { lib: 'En ordre',     cls: 'bg-emerald-100 text-emerald-800', kp: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      due:  { lib: 'À entretenir', cls: 'bg-amber-100 text-amber-800',     kp: 'bg-amber-50 text-amber-800 border-amber-200' },
+      late: { lib: 'En retard',    cls: 'bg-rose-100 text-rose-800',       kp: 'bg-rose-50 text-rose-800 border-rose-200' },
+      shop: { lib: "À l'atelier",  cls: 'bg-sky-100 text-sky-800',         kp: 'bg-sky-50 text-sky-800 border-sky-200' }
+    };
+    let imFiltre = null;
+    const imSel = new Set();
+
+    // Statut : à l'atelier, sinon selon l'échéance la plus proche des trois
+    function imecStatut(a) {
+      const today = toKey(new Date());
+      const ech = IMEC_ECH.map(e => ({ ...e, date: a[e.k] || '', fin: a[e.k] ? addMois(a[e.k], e.mois) : '' }));
+      const near = ech.filter(e => e.fin).sort((x, y) => x.fin.localeCompare(y.fin))[0] || null;
+      let k, texte, ordre;
+      if (a.atelier) { k = 'shop'; texte = `À l'atelier depuis le ${ddmmyyyy(a.atelier)}`; ordre = 0; }
+      else if (!near) { k = 'late'; texte = 'Dates à compléter'; ordre = 1; }
+      else {
+        const jours = Math.round((fromKey(near.fin) - fromKey(today)) / 864e5);
+        if (near.fin < today) { k = 'late'; texte = `En retard · ${-jours} j`; ordre = 1; }
+        else if (near.fin <= addMois(today, 1)) { k = 'due'; texte = `À entretenir · ${jours} j`; ordre = 2; }
+        else { k = 'ok'; texte = 'En ordre'; ordre = 3; }
+      }
+      return { k, texte, ordre, near, ech };
+    }
+
+    function imMsg(t) { document.getElementById('im-msg').textContent = t; }
+
+    function renderImec() {
+      if (document.getElementById('imec-mat').classList.contains('hidden')) return;
+      const q = norm(document.getElementById('im-search').value);
+      // Filtre par article : la liste se construit avec toutes les désignations enregistrées
+      const artSel = document.getElementById('im-article');
+      const articles = {};
+      window.store.imecMateriel.forEach(a => { articles[a.designation] = (articles[a.designation] || 0) + 1; });
+      const art = articles[artSel.value] ? artSel.value : '';
+      artSel.innerHTML = `<option value="">Tous les articles (${window.store.imecMateriel.length})</option>` +
+        Object.keys(articles).sort((x, y) => x.localeCompare(y, 'fr', { numeric: true }))
+          .map(d => `<option value="${escapeHtml(d)}" ${d === art ? 'selected' : ''}>${escapeHtml(d)} (${articles[d]})</option>`).join('');
+      artSel.classList.toggle('ring-2', !!art); artSel.classList.toggle('ring-drager-500', !!art);
+      const all = window.store.imecMateriel.filter(a => !art || a.designation === art).map(a => ({ a, s: imecStatut(a) }));
+      const c = { ok: 0, due: 0, late: 0, shop: 0 };
+      all.forEach(x => c[x.s.k]++);
+      document.getElementById('im-count').textContent = art ? `(${all.length} sur ${window.store.imecMateriel.length})` : `(${all.length})`;
+      document.getElementById('im-kp').innerHTML = ['ok', 'due', 'late', 'shop'].map(k => `
+        <button onclick="imecFiltre('${k}')" aria-pressed="${imFiltre === k}" class="text-left border rounded-lg px-3 py-2 ${IM_STATUTS[k].kp} ${imFiltre && imFiltre !== k ? 'opacity-50' : ''} ${imFiltre === k ? 'ring-2 ring-offset-1 ring-navy-700' : ''}">
+          <span class="block text-xs font-semibold">${IM_STATUTS[k].lib}</span><span class="text-xl font-black">${c[k]}</span></button>`).join('');
+      const rows = all
+        .filter(x => !imFiltre || x.s.k === imFiltre)
+        .filter(x => !q || [x.a.designation, x.a.serie, x.a.emplacement, x.a.taille].some(v => norm(v).includes(q)))
+        .sort((x, y) => x.s.ordre - y.s.ordre || (x.s.near?.fin || '').localeCompare(y.s.near?.fin || '') || norm(x.a.serie).localeCompare(norm(y.a.serie)));
+      const badge = (s) => `<span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${IM_STATUTS[s.k].cls}">${s.texte}</span>`;
+      document.getElementById('im-tbody').innerHTML = rows.map(({ a, s }) => `
+        <tr class="cursor-pointer hover:bg-drager-50/50" onclick="if(!event.target.closest('input')) openImec('${a.id}')">
+          <td class="px-2 py-2"><input type="checkbox" aria-label="Choisir ${escapeHtml(a.serie)}" ${imSel.has(a.id) ? 'checked' : ''} onchange="imecSelect('${a.id}', this.checked)" class="w-4 h-4 accent-drager-600"></td>
+          <td class="px-2 py-2">${escapeHtml(a.designation)}${a.taille ? ` <span class="text-xs text-slate-400">${escapeHtml(a.taille)}</span>` : ''}</td>
+          <td class="px-2 py-2 font-mono text-xs">${escapeHtml(a.serie)}</td>
+          <td class="px-2 py-2 text-xs">${escapeHtml(a.emplacement || '') || '<span class="text-slate-300">—</span>'}</td>
+          <td class="px-2 py-2 text-xs">${s.near ? ddmmyyyy(s.near.fin) : '—'}</td>
+          <td class="px-2 py-2 text-xs">${s.near ? s.near.court : '—'}</td>
+          <td class="px-2 py-2">${badge(s)}</td></tr>`).join('')
+        || `<tr><td colspan="7" class="px-2 py-6 text-center text-slate-400">${all.length ? 'Aucun appareil pour ce filtre' : 'Aucun appareil. Clique sur « Ajouter un appareil ».'}</td></tr>`;
+      document.getElementById('im-cards').innerHTML = rows.map(({ a, s }) => `
+        <div class="flex items-start gap-2 py-2.5">
+          <input type="checkbox" aria-label="Choisir ${escapeHtml(a.serie)}" ${imSel.has(a.id) ? 'checked' : ''} onchange="imecSelect('${a.id}', this.checked)" class="mt-1 w-5 h-5 accent-drager-600 shrink-0">
+          <button type="button" onclick="openImec('${a.id}')" class="flex-1 min-w-0 text-left">
+            <div class="flex justify-between gap-2"><span class="font-mono text-xs font-semibold text-navy-900">${escapeHtml(a.serie)}</span>${badge(s)}</div>
+            <div class="text-sm text-slate-700">${escapeHtml(a.designation)}${a.taille ? ' · ' + escapeHtml(a.taille) : ''}${a.emplacement ? ` <span class="text-slate-400">· ${escapeHtml(a.emplacement)}</span>` : ''}</div>
+            <div class="text-xs text-slate-500">${s.near ? `Validité ${ddmmyyyy(s.near.fin)} · ${s.near.court}` : 'Dates à compléter'}</div>
+          </button>
+        </div>`).join('') || `<p class="text-sm text-slate-400 text-center py-6">${all.length ? 'Aucun appareil pour ce filtre' : 'Aucun appareil pour le moment.'}</p>`;
+      document.getElementById('im-nsel').textContent = imSel.size;
+    }
+    window.renderImec = renderImec;
+    window.renderers.imec = renderImec;
+
+    window.imecFiltre = (k) => { imFiltre = imFiltre === k ? null : k; renderImec(); };
+    window.imecSelect = (id, on) => { on ? imSel.add(id) : imSel.delete(id); document.getElementById('im-nsel').textContent = imSel.size; };
+
+    const imHist = (a, texte, date = toKey(new Date())) => [{ date, texte }, ...(a.hist || [])];
+
+    window.imecVersAtelier = function() {
+      const ids = [...imSel].filter(id => window.store.imecMateriel.some(a => a.id === id));
+      if (!ids.length) return imMsg("Coche d'abord les appareils que tu ramènes à l'atelier.");
+      let n = 0;
+      ids.forEach(id => {
+        const a = window.store.imecMateriel.find(x => x.id === id);
+        if (a.atelier) return;
+        window.dbSaveItem('imecMateriel', { ...a, atelier: toKey(new Date()), hist: imHist(a, "Ramené à l'atelier") });
+        n++;
+      });
+      imSel.clear();
+      imMsg(`${n} appareil(s) ramené(s) à l'atelier le ${new Date().toLocaleDateString('fr-BE')}.`);
+    };
+
+    // --- Fiche d'identité ---
+    let imCourant = null;
+    function renderImecEcheances(a) {
+      const s = imecStatut(a);
+      const today = new Date().toLocaleDateString('fr-BE');
+      document.getElementById('im-badge').innerHTML = a.id
+        ? `<span class="inline-block mt-1 text-xs px-2 py-0.5 rounded-full ${IM_STATUTS[s.k].cls}">${s.texte}${s.near ? ' · validité ' + ddmmyyyy(s.near.fin) : ''}</span>` : '';
+      document.getElementById('im-echeances').innerHTML = s.ech.map(e => {
+        const proche = s.near && s.near.k === e.k;
+        return `<div class="border ${proche ? 'border-2 border-navy-700' : 'border-slate-200'} rounded-lg p-2.5">
+          <label class="text-xs font-bold text-slate-600 uppercase" for="im-${e.k}">${e.nom} <span class="normal-case font-normal text-slate-400">+${e.mois / 12} an${e.mois > 12 ? 's' : ''}</span></label>
+          <input type="date" id="im-${e.k}" value="${e.date}" onchange="imecDateChange()" class="w-full px-2 py-1.5 border rounded-lg text-sm mt-1">
+          <p class="text-xs text-slate-500 mt-1">Valable jusqu'au <b class="text-navy-900">${e.fin ? ddmmyyyy(e.fin) : '—'}</b>${proche ? ' · <span class="text-navy-900">la plus proche</span>' : ''}</p>
+          ${a.id ? `<button type="button" onclick="imecAction('${e.k}')" class="w-full mt-1.5 text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold rounded-lg py-1.5"><i class="fa-solid fa-check mr-1"></i>${e.act} le ${today}</button>` : ''}
+        </div>`;
+      }).join('');
+    }
+    // Recalcule l'aperçu des échéances quand une date est modifiée à la main dans la fiche
+    window.imecDateChange = function() {
+      const tmp = { ...imCourant };
+      IMEC_ECH.forEach(e => { tmp[e.k] = document.getElementById('im-' + e.k).value; });
+      renderImecEcheances(tmp);
+    };
+
+    window.openImec = function(id) {
+      const a = id ? window.store.imecMateriel.find(x => x.id === id) : null;
+      imCourant = a ? { ...a } : { id: '', ctrl: '', memb: '', soup: '', atelier: null, hist: [] };
+      document.getElementById('im-id').value = a?.id || '';
+      document.getElementById('im-des').value = a?.designation || '';
+      document.getElementById('im-sn').value = a?.serie || '';
+      document.getElementById('im-taille').value = a?.taille || '';
+      document.getElementById('im-lieu').value = a?.emplacement || '';
+      document.getElementById('im-mes').value = a?.miseEnService || '';
+      document.getElementById('im-rem').value = a?.remarque || '';
+      document.getElementById('im-title').textContent = a ? `Fiche d'identité · ${a.serie}` : 'Ajouter un appareil IMEC';
+      document.getElementById('im-error').classList.add('hidden');
+      const des = [...new Set([...(window.catalogue.materiels || []), ...window.store.imecMateriel.map(x => x.designation)])].filter(Boolean);
+      document.getElementById('im-designations').innerHTML = des.map(d => `<option value="${escapeHtml(d)}">`).join('');
+      const lieux = [...new Set(window.store.imecMateriel.map(x => x.emplacement).filter(Boolean))];
+      document.getElementById('im-lieux').innerHTML = lieux.map(d => `<option value="${escapeHtml(d)}">`).join('');
+      const atBtn = document.getElementById('im-atelier-btn');
+      atBtn.classList.toggle('hidden', !a);
+      atBtn.innerHTML = a?.atelier ? '<i class="fa-solid fa-truck-arrow-right fa-flip-horizontal mr-1"></i>Retour de l\'atelier' : '<i class="fa-solid fa-truck-arrow-right mr-1"></i>Ramener à l\'atelier';
+      document.getElementById('im-delete').classList.toggle('hidden', !a);
+      document.getElementById('im-hist-wrap').classList.toggle('hidden', !a);
+      document.getElementById('im-hist').innerHTML = (a?.hist || []).map(h => `
+        <div class="px-3 py-1.5 flex gap-3 text-sm"><span class="text-xs text-slate-500 w-20 shrink-0 pt-0.5">${ddmmyyyy(h.date)}</span><span>${escapeHtml(h.texte)}</span></div>`).join('')
+        || '<p class="px-3 py-2 text-sm text-slate-400">Aucun historique.</p>';
+      renderImecEcheances(imCourant);
+      openModal('modal-imec');
+      if (!a) document.getElementById('im-des').focus();
+    };
+
+    function lireFicheImec() {
+      const item = {
+        ...imCourant,
+        id: document.getElementById('im-id').value || window.newId('imec'),
+        designation: document.getElementById('im-des').value.trim(),
+        serie: document.getElementById('im-sn').value.trim(),
+        taille: document.getElementById('im-taille').value,
+        emplacement: document.getElementById('im-lieu').value.trim(),
+        miseEnService: document.getElementById('im-mes').value,
+        remarque: document.getElementById('im-rem').value.trim()
+      };
+      IMEC_ECH.forEach(e => { item[e.k] = document.getElementById('im-' + e.k).value; });
+      return item;
+    }
+
+    window.saveImec = function(e) {
+      e.preventDefault();
+      const neuf = !document.getElementById('im-id').value;
+      const item = lireFicheImec();
+      const err = document.getElementById('im-error');
+      const doublon = window.store.imecMateriel.find(a => a.id !== item.id && norm(a.serie) === norm(item.serie) && norm(a.designation) === norm(item.designation));
+      if (doublon) { err.textContent = `Déjà dans le registre : ${doublon.designation} · ${doublon.serie}`; err.classList.remove('hidden'); return; }
+      // historique : création, ou dates d'échéance corrigées à la main
+      let hist = item.hist || [];
+      if (neuf) hist = imHist({ hist }, 'Fiche créée');
+      else IMEC_ECH.forEach(x => { if ((imCourant[x.k] || '') !== (item[x.k] || '')) hist = imHist({ hist }, `${x.nom} : date corrigée au ${item[x.k] ? ddmmyyyy(item[x.k]) : '—'}`); });
+      window.dbSaveItem('imecMateriel', { ...item, hist });
+      closeModals();
+      imMsg(neuf ? `${item.serie} ajouté au registre.` : `Fiche ${item.serie} enregistrée.`);
+    };
+
+    // Bouton « … effectué / changé aujourd'hui » : date du jour + historique
+    window.imecAction = function(k) {
+      const e = IMEC_ECH.find(x => x.k === k);
+      const item = lireFicheImec();
+      item[k] = toKey(new Date());
+      item.hist = imHist(imCourant, e.hist);
+      window.dbSaveItem('imecMateriel', item);
+      imCourant = { ...item };
+      document.getElementById('im-' + k).value = item[k];
+      renderImecEcheances(imCourant);
+      document.getElementById('im-hist').innerHTML = item.hist.map(h => `
+        <div class="px-3 py-1.5 flex gap-3 text-sm"><span class="text-xs text-slate-500 w-20 shrink-0 pt-0.5">${ddmmyyyy(h.date)}</span><span>${escapeHtml(h.texte)}</span></div>`).join('');
+      imMsg(`${item.serie} : ${e.act.toLowerCase()}, valable jusqu'au ${ddmmyyyy(addMois(item[k], e.mois))}.`);
+    };
+
+    window.imecToggleAtelier = function() {
+      const item = lireFicheImec();
+      const retour = !!imCourant.atelier;
+      item.atelier = retour ? null : toKey(new Date());
+      item.hist = imHist(imCourant, retour ? "Retour de l'atelier" : "Ramené à l'atelier");
+      window.dbSaveItem('imecMateriel', item);
+      closeModals();
+      imMsg(`${item.serie} : ${retour ? "de retour chez IMEC" : "ramené à l'atelier"}.`);
+    };
+
+    window.deleteImec = function() {
+      const id = document.getElementById('im-id').value;
+      const a = window.store.imecMateriel.find(x => x.id === id);
+      if (a && confirm(`Supprimer ${a.designation} · ${a.serie} du registre IMEC ?`)) {
+        window.dbDeleteItem('imecMateriel', id);
+        imSel.delete(id);
+        closeModals();
+      }
+    };
+
+    // Sous-onglet mémorisé
+    let _imecSec = 'prest';
+    try { _imecSec = localStorage.getItem('svh-imec-section') || 'prest'; } catch (e) {}
+    setImecSection(_imecSec);
 
     // --- SAUVEGARDE / RESTAURATION JSON ---
     window.exportData = function() {
