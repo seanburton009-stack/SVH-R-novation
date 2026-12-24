@@ -877,7 +877,7 @@
           <input type="text" id="im-rem" class="w-full px-3 py-2 border rounded-lg text-sm mt-1">
         </div>
       </div>
-      <div id="im-echeances" class="grid sm:grid-cols-3 gap-2 pt-1"></div>
+      <div id="im-echeances" class="grid sm:grid-cols-2 gap-2 pt-1"></div>
       <p id="im-error" class="hidden text-xs text-rose-600"></p>
       <div class="flex flex-wrap gap-2 pt-1">
         <button type="submit" class="flex-1 bg-drager-500 hover:bg-drager-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">Enregistrer la fiche</button>
@@ -3119,7 +3119,8 @@
 
     // Les 3 échéances d'un appareil : date encodée + durée de validité
     const IMEC_ECH = [
-      { k: 'ctrl', nom: 'Contrôle après utilisation', court: 'Contrôle', mois: 12, act: 'Contrôle effectué', hist: 'Contrôle après utilisation effectué' },
+      { k: 'ctrl', nom: 'Contrôle après utilisation', court: 'Contrôle après utilisation', mois: 12, act: 'Contrôle effectué', hist: 'Contrôle après utilisation effectué' },
+      { k: 'annu', nom: 'Contrôle annuel', court: 'Contrôle annuel', mois: 12, act: 'Contrôle annuel effectué', hist: 'Contrôle annuel effectué' },
       { k: 'memb', nom: 'Membrane phonique', court: 'Membrane phonique', mois: 72, act: 'Membrane changée', hist: 'Membrane phonique changée' },
       { k: 'soup', nom: 'Soupape de ventilation', court: 'Soupape', mois: 48, act: 'Soupape changée', hist: 'Soupape de ventilation changée' }
     ];
@@ -3245,7 +3246,7 @@
 
     window.openImec = function(id) {
       const a = id ? window.store.imecMateriel.find(x => x.id === id) : null;
-      imCourant = a ? { ...a } : { id: '', ctrl: '', memb: '', soup: '', atelier: null, hist: [] };
+      imCourant = a ? { ...a } : { id: '', ctrl: '', annu: '', memb: '', soup: '', atelier: null, hist: [] };
       document.getElementById('im-id').value = a?.id || '';
       document.getElementById('im-des').value = a?.designation || '';
       document.getElementById('im-sn').value = a?.serie || '';
